@@ -114,7 +114,11 @@ void LocoUI::buildFunctionButtons(JsonDocument& locoDoc) {
             lv_obj_set_size(btn, us(36), us(36));
             lv_obj_add_style(btn, &fn_btn_base_style, 0);
             lv_obj_set_style_bg_color(btn, press_fill, LV_STATE_CHECKED);
-            lv_obj_set_style_border_color(btn, press_color, LV_STATE_CHECKED);
+            lv_obj_set_style_border_color(btn, lv_color_hex(0x00e5ff), LV_STATE_CHECKED);
+            lv_obj_set_style_border_width(btn, 2, LV_STATE_CHECKED);
+            lv_obj_set_style_shadow_width(btn, 4, LV_STATE_CHECKED);
+            lv_obj_set_style_shadow_color(btn, lv_color_hex(0x00e5ff), LV_STATE_CHECKED);
+            lv_obj_set_style_shadow_opa(btn, LV_OPA_50, LV_STATE_CHECKED);
 
             if (latching) {
                 lv_obj_add_flag(btn, LV_OBJ_FLAG_CHECKABLE);
@@ -207,7 +211,7 @@ void LocoUI::renderFunctionPage() {
         int totalPages = ((int)_fnButtons.size() + FN_PER_PAGE - 1) / FN_PER_PAGE;
         if (totalPages > 1) {
             lv_obj_clear_flag(_pageBtn, LV_OBJ_FLAG_HIDDEN);
-            lv_label_set_text_fmt(_pageBtnLabel, "Fn %d/%d", _fnPage + 1, totalPages);
+            lv_label_set_text_fmt(_pageBtnLabel, "Fn\n%d/%d", _fnPage + 1, totalPages);
         } else {
             lv_obj_add_flag(_pageBtn, LV_OBJ_FLAG_HIDDEN);
         }

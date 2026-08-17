@@ -313,7 +313,7 @@ void ThrottleServer::begin() {
         }
         Settings.dispatchEvent(SettingsClass::Event::CS_CHANGE);
         vTaskDelete(NULL);
-      }, "cs_save", 8192, nullptr, 1, nullptr) != pdPASS) {
+      }, "cs_save", 4096, nullptr, 1, nullptr) != pdPASS) {
         request->send(503);
         return;
       }

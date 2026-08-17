@@ -299,7 +299,7 @@ void SettingsUI::sd_format_confirm_event_cb(lv_event_t * e) {
         ui->_formatMsgbox = nullptr;
     }
 
-    if (SD.begin(5, SPI, 4000000, "/sd", 5, true)) {
+    if (SD.begin(5, SPI, 4000000, "/sd", 3, true)) {
         ESP.restart();
     } else {
         ui->_formatMsgbox = lv_msgbox_create(lv_layer_top());
@@ -361,11 +361,10 @@ void SettingsUI::brightness_event_cb(lv_event_t * e) {
 
 void SettingsUI::wifi_setup_event_cb(lv_event_t * e) {
   SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
-  if (!ui->_wifiUI) {
-      ui->_wifiUI = new WiFiUI(lv_layer_top());
-  } else {
-      lv_obj_clear_flag(ui->_wifiUI->getContainer(), LV_OBJ_FLAG_HIDDEN);
+  if (ui->_wifiUI) {
+      delete ui->_wifiUI;
   }
+  ui->_wifiUI = new WiFiUI(lv_layer_top());
 }
 
 void SettingsUI::about_event_cb(lv_event_t * e) {

@@ -29,7 +29,7 @@ static const uint32_t DARK[TC_COUNT] = {
     /* TC_GAUGE_TICK_MAJ */ 0xffffff,
     /* TC_GAUGE_TICK_MIN */ 0x888899,
     /* TC_GAUGE_LABEL    */ 0xffffff,
-    /* TC_GAUGE_NEEDLE   */ 0xffffff,
+    /* TC_GAUGE_NEEDLE   */ 0xff9800,
     /* TC_GAUGE_HUB      */ 0x0b0b0f,
 };
 
@@ -61,7 +61,7 @@ static const uint32_t LIGHT[TC_COUNT] = {
     /* TC_GAUGE_TICK_MAJ */ 0x222244,
     /* TC_GAUGE_TICK_MIN */ 0x888899,
     /* TC_GAUGE_LABEL    */ 0x333355,
-    /* TC_GAUGE_NEEDLE   */ 0x111133,
+    /* TC_GAUGE_NEEDLE   */ 0xd97706,
     /* TC_GAUGE_HUB      */ 0xf0f0f8,
 };
 

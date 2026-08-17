@@ -300,8 +300,8 @@ void setup() {
   Serial.begin(115200);
   Serial.printf("\n[Boot] Start: %u bytes free\n", ESP.getFreeHeap());
 
-  ConfigFS.begin(true, "/config", 10, "config");
-  WebsiteFS.begin(true, "/website", 10, "website");
+  ConfigFS.begin(true, "/config", 3, "config");
+  WebsiteFS.begin(true, "/website", 3, "website");
   Serial.printf("[Boot] After FileSystems: %u bytes free\n", ESP.getFreeHeap());
 
   LVGL_CYD::begin(USB_DOWN);
@@ -349,7 +349,7 @@ void setup() {
     }
     if (needSD) {
       SPI.begin(18, 19, 23, 5);
-      SD.begin(5, SPI, 4000000, "/sd", 5, true);
+      SD.begin(5, SPI, 4000000, "/sd", 3, true);
       Serial.printf("[Boot] After SD.begin: %u bytes free\n", ESP.getFreeHeap());
     } else {
       Serial.printf("[Boot] SD skipped (LittleFS mode): %u bytes free\n", ESP.getFreeHeap());
@@ -551,8 +551,8 @@ void setup() {
   // Set delegate before connecting
   dccexProtocol.setDelegate(&appDelegate);
 
-  xTaskCreatePinnedToCore(powerCheck, "powerCheck", 4096, NULL, 1, NULL, 1);
-  xTaskCreatePinnedToCore(keepWiFiAlive, "keepWiFiAlive", 4096, NULL, 1, NULL, 1);
+  xTaskCreatePinnedToCore(powerCheck, "powerCheck", 2048, NULL, 1, NULL, 1);
+  xTaskCreatePinnedToCore(keepWiFiAlive, "keepWiFiAlive", 3072, NULL, 1, NULL, 1);
 
   throttleServer.begin();
   Serial.printf("[Boot] After WebServer: %u bytes free (min ever: %u)\n", ESP.getFreeHeap(), ESP.getMinFreeHeap());

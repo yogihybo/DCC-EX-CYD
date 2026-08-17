@@ -179,6 +179,7 @@ void LocoUI::open_selection_event_cb(lv_event_t * e) {
 void LocoUI::close_selection_event_cb(lv_event_t * e) {
     LocoUI* ui = (LocoUI*)lv_event_get_user_data(e);
     if (ui->_selectionMenu) lv_obj_add_flag(ui->_selectionMenu, LV_OBJ_FLAG_HIDDEN);
+    ui->_groupsDoc.reset();
 }
 
 void LocoUI::name_btn_event_cb(lv_event_t * e) {

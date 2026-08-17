@@ -92,9 +92,8 @@ void LocoUI::onLocoUpdate(Loco* loco) {
 
 void LocoUI::buildControlScreen() {
     // Holds the loco name + full functions array (nested btn icon/colour data).
-    // Sized to fit a full DCC function set — too small and deserializeJson()
-    // silently truncates the functions array, dropping buttons.
-    DynamicJsonDocument locoDoc(8192);
+    // Sized to fit a full DCC function set (2048 bytes).
+    DynamicJsonDocument locoDoc(2048);
 
     char path[32];
     sprintf(path, "/locos/%d.json", _loco.address);
@@ -142,7 +141,11 @@ void LocoUI::buildControlScreen() {
     lv_obj_set_user_data(prev_btn, (void*)0);
 
     lv_obj_t* addr_btn = lv_btn_create(_container);
-    lv_obj_set_style_bg_opa(addr_btn, 0, 0);
+    lv_obj_set_style_bg_color(addr_btn, tc(TC_SURFACE_RAISED), 0);
+    lv_obj_set_style_bg_opa(addr_btn, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_color(addr_btn, tc(TC_BORDER), 0);
+    lv_obj_set_style_border_width(addr_btn, 1, 0);
+    lv_obj_set_style_radius(addr_btn, us(6), 0);
     lv_obj_set_style_shadow_width(addr_btn, 0, 0);
     lv_obj_add_event_cb(addr_btn, open_selection_event_cb, LV_EVENT_CLICKED, this);
 
@@ -169,13 +172,13 @@ void LocoUI::buildControlScreen() {
         lv_label_set_text(_addressLabel, addrStr);
         lv_obj_set_style_text_font(_addressLabel, &lv_font_montserrat_16, 0);
     } else if (_loco.address > 0) {
-        lv_label_set_text_fmt(_addressLabel, "%d", _loco.address);
+        lv_label_set_text_fmt(_addressLabel, "#%d", _loco.address);
         lv_obj_set_style_text_font(_addressLabel, &lv_font_montserrat_28, 0);
-        lv_obj_set_size(addr_btn, us(100), us(40));
+        lv_obj_set_size(addr_btn, us(108), us(40));
     } else {
         lv_label_set_text(_addressLabel, "None");
         lv_obj_set_style_text_font(_addressLabel, &lv_font_montserrat_28, 0);
-        lv_obj_set_size(addr_btn, us(100), us(40));
+        lv_obj_set_size(addr_btn, us(108), us(40));
     }
 
     lv_obj_align(addr_btn, LV_ALIGN_TOP_MID, 0, us(14));
@@ -209,17 +212,21 @@ void LocoUI::buildControlScreen() {
 
     buildGauge();
 
-    // Large circular stop button — bottom right
+    // Large circular stop button — bottom right with high-contrast emergency styling
     lv_obj_t* estop_btn = lv_btn_create(_container);
     lv_obj_set_size(estop_btn, usw(52), usw(52));
     lv_obj_align(estop_btn, LV_ALIGN_BOTTOM_RIGHT, usw(-6), usw(-6));
     lv_obj_set_style_radius(estop_btn, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_bg_color(estop_btn, tc(TC_DANGER), 0);
-    lv_obj_set_style_bg_color(estop_btn, tc(TC_DANGER), LV_STATE_PRESSED);
-    lv_obj_set_style_shadow_width(estop_btn, 0, 0);
-    lv_obj_set_style_shadow_opa(estop_btn, LV_OPA_40, 0);
+    lv_obj_set_style_bg_color(estop_btn, lv_color_hex(0x991b1b), 0);
+    lv_obj_set_style_bg_color(estop_btn, lv_color_hex(0xdc2626), LV_STATE_PRESSED);
+    lv_obj_set_style_border_color(estop_btn, lv_color_hex(0xef4444), 0);
+    lv_obj_set_style_border_width(estop_btn, 2, 0);
+    lv_obj_set_style_shadow_width(estop_btn, 4, 0);
+    lv_obj_set_style_shadow_color(estop_btn, lv_color_hex(0x991b1b), 0);
+    lv_obj_set_style_shadow_opa(estop_btn, LV_OPA_50, 0);
     lv_obj_t* el = lv_label_create(estop_btn);
-    lv_label_set_text(el, LV_SYMBOL_STOP);
+    lv_label_set_text(el, "STOP");
+    lv_obj_set_style_text_font(el, &lv_font_montserrat_12, 0);
     lv_obj_set_style_text_color(el, lv_color_hex(0xffffff), 0);
     lv_obj_center(el);
     lv_obj_add_event_cb(estop_btn, estop_btn_event_cb, LV_EVENT_CLICKED, this);
@@ -239,20 +246,22 @@ void LocoUI::buildControlScreen() {
     _dirRevLabel = lv_label_create(dir_row);
     lv_label_set_text(_dirRevLabel, "REV");
     lv_obj_set_style_text_font(_dirRevLabel, &lv_font_montserrat_10, 0);
-    lv_obj_set_style_text_color(_dirRevLabel, _loco.direction ? tc(TC_TEXT_MUTED) : tc(TC_TEXT_PRIMARY), 0);
+    lv_obj_set_style_text_color(_dirRevLabel, _loco.direction ? tc(TC_TEXT_MUTED) : lv_color_hex(0xff9800), 0);
 
     _dirBtn = lv_switch_create(dir_row);
     lv_obj_set_size(_dirBtn, usw(52), usw(26));
-    // unchecked = REV (yellow track), checked = FWD (green indicator)
-    lv_obj_set_style_bg_color(_dirBtn, lv_color_make(180, 150, 30), LV_PART_MAIN);
-    lv_obj_set_style_bg_color(_dirBtn, lv_color_make(40, 180, 40),  (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
+    // unchecked = REV (warm amber track), checked = FWD (emerald green indicator)
+    lv_obj_set_style_bg_color(_dirBtn, lv_color_hex(0xff9800), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(_dirBtn, lv_color_hex(0x00e676), (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
+    lv_obj_set_style_border_color(_dirBtn, tc(TC_BORDER_STRONG), LV_PART_MAIN);
+    lv_obj_set_style_border_width(_dirBtn, 1, LV_PART_MAIN);
     if (_loco.direction) lv_obj_add_state(_dirBtn, LV_STATE_CHECKED);
     lv_obj_add_event_cb(_dirBtn, dir_btn_event_cb, LV_EVENT_VALUE_CHANGED, this);
 
     _dirFwdLabel = lv_label_create(dir_row);
     lv_label_set_text(_dirFwdLabel, "FWD");
     lv_obj_set_style_text_font(_dirFwdLabel, &lv_font_montserrat_10, 0);
-    lv_obj_set_style_text_color(_dirFwdLabel, _loco.direction ? tc(TC_TEXT_PRIMARY) : tc(TC_TEXT_MUTED), 0);
+    lv_obj_set_style_text_color(_dirFwdLabel, _loco.direction ? lv_color_hex(0x00e676) : tc(TC_TEXT_MUTED), 0);
 
     // Fn page button — circle on the left, mirroring the stop button
     _pageBtn = lv_btn_create(_container);
@@ -267,6 +276,8 @@ void LocoUI::buildControlScreen() {
     lv_obj_set_style_shadow_width(page_btn, 0, 0);
     lv_obj_set_style_shadow_opa(page_btn, LV_OPA_40, 0);
     _pageBtnLabel = lv_label_create(page_btn);
+    lv_obj_set_style_text_font(_pageBtnLabel, &lv_font_montserrat_10, 0);
+    lv_obj_set_style_text_align(_pageBtnLabel, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_text(_pageBtnLabel, "Fn");
     lv_obj_center(_pageBtnLabel);
     lv_obj_add_event_cb(page_btn, page_btn_event_cb, LV_EVENT_CLICKED, this);
