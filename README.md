@@ -16,6 +16,11 @@ It began as a fork of [EX-T3-WiFi](https://github.com/DCC-EX/EX-T3-WiFi) and run
 </p>
 
 > [!WARNING]
+> **Work in progress.** This version has a new Loco tab, web editor and icons. It compiles for both boards but hasn't been tested
+> on a device yet, so expect rough edges. For the previous version, use
+> [commit `1aed0de`](https://github.com/yogihybo/DCC-EX-CYD/tree/1aed0de).
+
+> [!WARNING]
 > **Don't rely on a WiFi throttle as your only way to stop a train.** If the connection drops, a moving train keeps moving
 > and the throttle can't stop it. Keep another way to cut track power within reach.
 
