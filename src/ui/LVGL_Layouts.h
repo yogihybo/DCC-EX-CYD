@@ -36,6 +36,7 @@ void rebuild_header_bar();
 void create_main_ui();
 
 void set_header_loco_count(int count);
+void set_header_loco(uint16_t address, int speed, bool forward);
 void set_header_wifi_status(bool connected, int rssi);
 void set_header_cs_status(bool connected);
 void set_header_power_status(float voltage);

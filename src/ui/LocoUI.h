@@ -4,24 +4,33 @@
 #include <DCCEXProtocol.h>
 #include <Locos.h>
 #include <ArduinoJson.h>
+#include <FS.h>
 #include <bitset>
 #include <memory>
 #include <vector>
 #include "LVGL_Layouts.h"
 #include "ConsistUI.h"
 
-// Function-button page layout. The taller 3.5" panel fits an extra row per
-// column: 8 buttons/page (2x4) vs 6 (2x3). Shared between LocoUI.cpp (throttle
-// centring) and LocoUI_Functions.cpp (button build/render).
-#if defined(TFT_HEIGHT) && TFT_HEIGHT >= 480
-static const int FN_ROWS     = 4;
+// Loco tab geometry, in pixels. Function columns, address box and bottom bar all
+// share the same margin and button width, so everything lines up on one grid.
+struct LocoLayout {
+    int margin;      // screen edge to controls
+    int btn;         // function / prev / next button width
+    int gap;         // between controls on a row
+    int addrY, addrH;
+    int fnTop, fnGap, fnRows;
+    int barH, barPad, stopW;
+    int dialR, arcW; // dial centre-line radius and ring width
+};
+
+#if TFT_HEIGHT >= 480
+static constexpr LocoLayout LAYOUT = { 10, 54, 8,  8, 56,  76, 13, 4,  56, 10, 72,  82, 7 };
 #else
-static const int FN_ROWS     = 3;
+static constexpr LocoLayout LAYOUT = {  6, 38, 6,  4, 46,  58,  9, 3,  44,  6, 54,  62, 5 };
 #endif
-static const int FN_PER_PAGE = FN_ROWS * 2;
-// Row layout as fractions of contentH (/250), kept close to the 6-button spacing.
-static inline int fnTopOffset() { return (FN_ROWS >= 4) ? 52 : 56; }
-static inline int fnSpacing()   { return (FN_ROWS >= 4) ? 39 : 44; }
+// Functions with a fixed button on the Loco tab; the rest are on the All
+// functions screen.
+static constexpr int MAIN_FN_COUNT = LAYOUT.fnRows * 2;
 
 class LocoUI : public UIView {
   private:
@@ -35,49 +44,90 @@ class LocoUI : public UIView {
         std::bitset<32> functions;
     } _loco;
 
+    struct FnDef {
+        uint8_t  fn;
+        bool     latching;
+        uint16_t idleIcon;
+        uint16_t pressedIcon;
+        String   name;
+    };
+
     Loco* _activeLoco = nullptr;
     CSConsist* _activeConsist = nullptr;
     String _consistName;
-    uint32_t _lastLocalSpeedMs = 0;
-    static constexpr uint32_t SPEED_LOCAL_HOLD_MS = 400;
-
-    lv_obj_t* _container;
-    lv_obj_t* _selectionMenu;
-    lv_obj_t* _nameMenu;
-    lv_obj_t* _addressLabel;
-    lv_obj_t* _nameLabel;
-
     String _locoName;
 
-    lv_obj_t* _prevBtn;
-    lv_obj_t* _nextBtn;
-    lv_obj_t* _speedArc;         // transparent touch overlay
-    lv_obj_t* _speedScale;      // lv_scale gauge face (transparent, labels overflow outside)
-    lv_obj_t* _speedLabel;
-    lv_coord_t _gaugeFaceRadius = 0;
-    lv_obj_t* _dirBtn;      // lv_switch
-    lv_obj_t* _dirFwdLabel;
-    lv_obj_t* _dirRevLabel;
-    lv_obj_t* _pageBtn;
-    lv_obj_t* _pageBtnLabel;
-    lv_obj_t* _lockOverlay;
-    lv_obj_t* _keyboard;
-    lv_obj_t* _textarea;
+    bool _connected = false;
+    bool _stopped   = false;           // STOP was pressed and speed is still 0
+    uint32_t _lastLocalSpeedMs = 0;
+    uint32_t _awaitStateSince = 0;     // non-zero while waiting for the loco's real speed
+    static constexpr uint32_t SPEED_LOCAL_HOLD_MS = 400;
+    static constexpr uint32_t STATE_TIMEOUT_MS = 1000;
 
-    std::vector<lv_obj_t*> _fnButtons;
+    lv_obj_t* _container = nullptr;
+    lv_obj_t* _selectionMenu = nullptr;
+    lv_obj_t* _nameMenu = nullptr;
+    lv_obj_t* _keyboard = nullptr;
+    lv_obj_t* _textarea = nullptr;
+
+    lv_obj_t* _speedArc = nullptr;     // ring, and the touch target for setting speed
+    lv_obj_t* _speedScale = nullptr;   // ticks, numbers and needle
+    lv_obj_t* _speedLabel = nullptr;
+    lv_obj_t* _stateLabel = nullptr;
+    lv_obj_t* _dirBtn[2] = { nullptr, nullptr }; // 0 = REV, 1 = FWD
+    lv_obj_t* _stopBtn = nullptr;
+    lv_obj_t* _fnBadge = nullptr;
+    lv_obj_t* _toast = nullptr;
+    lv_obj_t* _offlinePanel = nullptr;
+
+    std::vector<FnDef> _fns;
+    std::vector<lv_obj_t*> _fnButtons; // the first MAIN_FN_COUNT of _fns
+    int _heldFn = -1;                  // momentary function currently held on
+
+    // All functions screen; exists only while open
+    lv_obj_t* _gridScreen = nullptr;
+    lv_obj_t* _grid = nullptr;
+    lv_obj_t* _gridInfo = nullptr;
+    std::vector<String> _gridText;
+    std::vector<const char*> _gridMap;
+    int _gridDown = -1;
+
     std::unique_ptr<DynamicJsonDocument> _groupsDoc;
-    uint8_t _fnPage = 0;
 
-    void buildSelectionMenu();
+    void refresh();
     void buildControlScreen();
-    void buildGauge();   // speedometer dial (in LocoUI_Gauge.cpp)
-    void buildFunctionButtons(JsonDocument& locoDoc);
-    void renderFunctionPage();
-    void toggleFunctionButtons(std::bitset<32> toggle);
+    void buildGauge();
+    void loadFunctions(DynamicJsonDocument& locoDoc);
+    void buildFunctionButtons();
+    // Loads name + functions from a file, growing doc until everything fits.
+    static bool loadFunctionJson(DynamicJsonDocument& doc, fs::FS& fs, const String& path);
 
+    // Speed / direction
+    bool canDrive();
+    void setSpeed(int speed);
+    void sendNow(int speed);
+    void requestState();
+    void showSpeed();
+    void showDirection();
+    void stopLoco();
+    void stopAll();
+    void showToast(const char* text);
+    void showOfflinePanel();
+
+    // Functions
+    void setFunction(int idx, bool on);
+    void showFunction(int idx);
+    void showFunctionBadge();
+    void holdFunction(int idx);
+    void releaseHeldFunction();
+    void openFunctionGrid();
+    void closeFunctionGrid();
+
+    // Selection (LocoUI_Selection.cpp)
+    void buildSelectionMenu();
+    void openSelectionMenu();
     void showKeypad();
     void hideKeypad();
-    void refresh();
 
     static void addr_btn_event_cb(lv_event_t * e);
     static void kb_event_cb(lv_event_t * e);
@@ -100,11 +150,11 @@ class LocoUI : public UIView {
 
     static void nav_btn_event_cb(lv_event_t * e);
     static void dir_btn_event_cb(lv_event_t * e);
-    static void gauge_needle_draw_cb(lv_event_t * e);
+    static void gauge_draw_cb(lv_event_t * e);
     static void speed_arc_event_cb(lv_event_t * e);
+    static void stop_btn_event_cb(lv_event_t * e);
     static void fn_btn_event_cb(lv_event_t * e);
-    static void page_btn_event_cb(lv_event_t * e);
-    static void estop_btn_event_cb(lv_event_t * e);
+    static void fn_grid_event_cb(lv_event_t * e);
 
   public:
     LocoUI(DCCEXProtocol& dccex, Locos& locos, lv_obj_t* parent);
@@ -113,5 +163,6 @@ class LocoUI : public UIView {
     void nudgeSpeed(int delta);
     void onLocoUpdate(Loco* loco);
     void onConsistUpdate(int leadLoco, CSConsist* consist);
-    // void demoStep(int step);
+    // Call with the LVGL mutex held when the command station link changes.
+    void setConnected(bool connected);
 };

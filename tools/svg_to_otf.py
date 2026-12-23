@@ -7,7 +7,7 @@ and saves a minimal OTF that lv_font_conv can consume.
 Usage:
     python tools/svg_to_otf.py <input.svg> <output.otf> [hex_codepoint]
 
-    Default codepoint: E900 (PUA, safe to add to fa_icons_18)
+    Default codepoint: E900
 
 Example:
     python tools/svg_to_otf.py icons/train_icon_new.svg src/fonts/train_icon.otf E900
@@ -206,7 +206,7 @@ def make_font(svg_path, out_path, codepoint):
     print(f"  Advance   : {advance_width} / {UPM} units")
     print(f"  Glyphs    : {len(ops)} ops from SVG path")
     print()
-    print("Next step — regenerate fa_icons_18.c by appending to the existing lv_font_conv command:")
+    print("The throttle's icons now come from tools/build_icons.py. To convert this font on its own:")
     print(f"  --font src/fonts/train_icon.otf --range 0x{codepoint:x}")
 
 

@@ -1,167 +1,123 @@
-import socketserver
-import os
+"""Runs the web pages on this computer, without a throttle.
+
+    python emulators/throttle_server_emulator.py [port] [data folder]
+
+Mirrors src/core/ThrottleServer.cpp. Locos and so on are kept in the data folder
+(default: sd/, which git ignores), and editing is always on.
+"""
 import json
-from http.server import SimpleHTTPRequestHandler
+import os
+import re
+import sys
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
-# Paths relative to the repo root (one level up from this script)
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WWW_DIR   = os.path.join(REPO_ROOT, "data", "www")
-SD_DIR    = os.path.join(REPO_ROOT, "sd")
-DATA_DIR  = os.path.join(REPO_ROOT, "data")
+WWW_DIR = os.path.join(REPO_ROOT, "data", "www")
+
+DATA_FILE = re.compile(r"^/(groups|(locos|fns|consists)/(?!builtin-)[A-Za-z0-9_-]{1,24})\.json$")
+UPLOAD_MAX = 32768
 
 
 class ThrottleHandler(SimpleHTTPRequestHandler):
+    data_dir = os.path.join(REPO_ROOT, "sd")
+    editing = True
+    cs_connected = True
+    cs = {"ssid": "my_ssid", "server": "dccex", "port": 2560}
 
-    def _clean_path(self, raw_path):
-        """Strip /$ prefix (mirrors real server) and return the path component."""
-        path = urlparse(raw_path).path
-        if path.startswith("/$/"):
-            path = path[2:]
-        return path
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=WWW_DIR, **kwargs)
 
-    def _send_json(self, payload):
-        body = json.dumps(payload).encode()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+    def reply(self, status, body=b"", content_type="application/json"):
+        if not isinstance(body, bytes):
+            body = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
-    def _sd_path(self, path):
-        return os.path.join(SD_DIR, path.lstrip("/"))
+    def data_path(self, path):
+        return os.path.join(self.data_dir, path.lstrip("/"))
 
-    def translate_path(self, path):
-        """Serve static files from data/www, then data/, fallback to sd/."""
-        clean = urlparse(path).path
-        if clean.startswith("/$/"):
-            clean = clean[2:]  # strip /$ to get real path
-        www_target = os.path.join(WWW_DIR, clean.lstrip("/"))
-        if os.path.exists(www_target):
-            return www_target
-        data_target = os.path.join(DATA_DIR, clean.lstrip("/"))
-        if os.path.exists(data_target):
-            return data_target
-        sd_target = os.path.join(SD_DIR, clean.lstrip("/"))
-        if os.path.exists(sd_target):
-            return sd_target
-        return ""
-
-    def do_HEAD(self):
-        path = self._clean_path(self.path)
-
-        if path == "/cs":
-            self.send_response(204)
-        elif path == "/throttle-programming":
-            # Always report programming mode as active in the emulator
-            self.send_response(200)
-            self.send_header("Cache-Control", "no-store")
-        elif os.path.exists(self._sd_path(path)):
-            self.send_response(204)
-        else:
-            self.send_response(404)
-        self.end_headers()
+    def list_files(self, path):
+        folder, items = self.data_path(path), []
+        for name in os.listdir(folder) if os.path.isdir(folder) else []:
+            file = f"{path}/{name}"
+            if not DATA_FILE.match(file):
+                continue
+            with open(self.data_path(file), encoding="utf8") as f:
+                data = json.load(f)
+            item = {"file": file, "name": data.get("name", "")}
+            if path == "/locos":
+                functions = data.get("functions")
+                item["functions"] = "custom" if isinstance(functions, list) else functions or ""
+            elif path == "/consists":
+                item["members"] = [m["address"] for m in data.get("members", [])]
+            items.append(item)
+        return items
 
     def do_GET(self):
-        path = self._clean_path(self.path)
+        path = urlparse(self.path).path
+        if path == "/status":
+            return self.reply(200 if self.editing else 403, b"1" if self.cs_connected else b"0", "text/plain")
+        if path in ("/", "/index.html"):
+            self.path = "/app.html" if self.editing else "/off.html"
+            return super().do_GET()
 
-        if path == "/":
-            path = "/index.html"
-
-        if path == "/cs":
-            self._send_json({
-                "ssid": "my_ssid",
-                "password": "my_password",
-                "server": "dccex",
-                "port": 2560,
-                "storageMode": 0,
-                "has_sd": os.path.isdir(SD_DIR),
-                "version": "v0.0.0",
-                "platform": "Emulator",
-                "free_ram": 999,
-                "ip": "127.0.0.1",
-            })
-            return
-
-        if path in ("/locos", "/fns"):
-            items = []
-            dir_path = self._sd_path(path)
-            if os.path.isdir(dir_path):
-                for entry in os.scandir(dir_path):
-                    if entry.is_file() and entry.name.endswith(".json"):
-                        try:
-                            with open(entry.path) as f:
-                                data = json.load(f)
-                            items.append({"file": path + "/" + entry.name, "name": data.get("name", "")})
-                        except Exception:
-                            pass
-            self._send_json(items)
-            return
-
-        if path == "/icons":
-            icons = []
-            # Built-in icons from data/icons/ — served with /$ prefix (read-only)
-            builtin_dir = os.path.join(DATA_DIR, "icons")
-            if os.path.isdir(builtin_dir):
-                for entry in sorted(os.scandir(builtin_dir), key=lambda e: e.name):
-                    if entry.is_file() and entry.name.endswith(".bmp"):
-                        icons.append("/$" + "/icons/" + entry.name)
-            # User icons from sd/icons/ — served without /$ prefix (deleteable)
-            sd_icons_dir = self._sd_path("/icons")
-            if os.path.isdir(sd_icons_dir):
-                for entry in sorted(os.scandir(sd_icons_dir), key=lambda e: e.name):
-                    if entry.is_file() and entry.name.endswith(".bmp"):
-                        icons.append("/icons/" + entry.name)
-            self._send_json(icons)
-            return
-
-        return SimpleHTTPRequestHandler.do_GET(self)
+        is_list = path in ("/locos", "/fns", "/consists")
+        if is_list or path == "/cs" or DATA_FILE.match(path):
+            if not self.editing:
+                return self.reply(403)
+            if is_list:
+                return self.reply(200, self.list_files(path))
+            if path == "/cs":
+                return self.reply(200, {**self.cs, "has_password": True, "sd": False,
+                                        "version": "v0.0.0", "free_ram": 999, "ip": "127.0.0.1"})
+            if not os.path.exists(self.data_path(path)):
+                return self.reply(404)
+            with open(self.data_path(path), "rb") as f:
+                return self.reply(200, f.read())
+        super().do_GET()
 
     def do_PUT(self):
-        path = self._clean_path(self.path)
-
+        path = urlparse(self.path).path
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        if not self.editing:
+            return self.reply(403)
         if path == "/cs":
-            self.send_response(204)
-            self.end_headers()
-            return
-
-        content_length = int(self.headers.get("Content-Length", 0))
-        body = self.rfile.read(content_length)
-
-        target = self._sd_path(path)
-        os.makedirs(os.path.dirname(target), exist_ok=True)
-        with open(target, "wb") as f:
+            new = json.loads(body)
+            if not new.get("ssid") or not new.get("server") or not new.get("port"):
+                return self.reply(400)
+            type(self).cs = {k: new[k] for k in ("ssid", "server", "port")}
+            return self.reply(204)
+        if not DATA_FILE.match(path):
+            return self.reply(404)
+        if not body or len(body) > UPLOAD_MAX:
+            return self.reply(413 if body else 400)
+        os.makedirs(os.path.dirname(self.data_path(path)), exist_ok=True)
+        with open(self.data_path(path), "wb") as f:
             f.write(body)
-
-        self.send_response(204)
-        self.end_headers()
+        self.reply(204)
 
     def do_DELETE(self):
-        path = self._clean_path(self.path)
-
-        # Icons are read-only in the emulator
-        if path.startswith("/icons/"):
-            self.send_response(404)
-            self.end_headers()
-            return
-
-        target = self._sd_path(path)
-        if os.path.exists(target):
-            os.unlink(target)
-            self.send_response(204)
-        else:
-            self.send_response(404)
-        self.end_headers()
-
-    def log_message(self, fmt, *args):
-        print(f"[Web] {self.command} {self.path} -> {args[1] if len(args) > 1 else ''}")
+        path = urlparse(self.path).path
+        if not self.editing:
+            return self.reply(403)
+        if not DATA_FILE.match(path) or not os.path.exists(self.data_path(path)):
+            return self.reply(404)
+        os.unlink(self.data_path(path))
+        self.reply(204)
 
 
 if __name__ == "__main__":
-    port = 8000
-    with socketserver.TCPServer(("", port), ThrottleHandler) as httpd:
-        httpd.allow_reuse_address = True
-        print(f"Throttle server emulator running at http://localhost:{port}")
-        print(f"  Serving web assets from: {WWW_DIR}")
-        print(f"  Serving SD data from:    {SD_DIR}")
-        httpd.serve_forever()
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+    if len(sys.argv) > 2:
+        ThrottleHandler.data_dir = os.path.abspath(sys.argv[2])
+    print(f"Throttle emulator: http://localhost:{port}  (data in {ThrottleHandler.data_dir})")
+    # Only this computer can reach it
+    ThreadingHTTPServer(("127.0.0.1", port), ThrottleHandler).serve_forever()

@@ -49,6 +49,17 @@ enum ThemeColor {
     TC_GAUGE_NEEDLE,     // needle line
     TC_GAUGE_HUB,        // centre masking circle
 
+    // Redesign palette. "FILL" tokens sit behind white text and are dark enough
+    // to read (about 5:1); the plain ones are for lines, arcs and text.
+    TC_BG,               // screen background
+    TC_ACCENT_FILL,      // selected / function on
+    TC_OK,               // connected
+    TC_OK_FILL,          // forward / power on
+    TC_WARN,             // reverse, needle
+    TC_WARN_TEXT,        // text on TC_WARN
+    TC_DANGER_TEXT,      // red text and icons
+    TC_DANGER_BG,        // dark/pale red panel
+
     TC_COUNT
 };
 
@@ -74,9 +85,26 @@ static inline int usw(int px) { return px * TFT_WIDTH  / UI_REF_WIDTH; }
 // Returns the default body font for the current board (scaled up on larger panels).
 const lv_font_t* ui_font_default();
 
+// Our own icons (tools/build_icons.py). The ui ones hold the LV_SYMBOL_ icons and
+// fall back to Montserrat of the same size for text.
+LV_FONT_DECLARE(icons_18);
+LV_FONT_DECLARE(icons_ui_14);
+LV_FONT_DECLARE(icons_ui_16);
+
 // Returns the lv_color_t for the given token under the current theme.
 lv_color_t tc(ThemeColor color);
 
 // Creates a button with the danger style (red bg, white text, no shadow).
 // Returns the button object; label is a child accessible via lv_obj_get_child(btn, 0).
 lv_obj_t* make_danger_btn(lv_obj_t* parent, const char* label);
+
+// ─── Shared styles ───────────────────────────────────────────────────────────
+// These use shared lv_style_t objects instead of per-widget local styles, which
+// each cost heap. Call ui_styles_refresh() whenever the theme changes.
+void ui_styles_refresh();
+// Flat rounded button with pressed / checked (accent) / disabled looks.
+lv_obj_t* make_ui_btn(lv_obj_t* parent, const char* text, const lv_font_t* font);
+// Rounded surface panel: no border, padding, shadow or scrolling.
+lv_obj_t* make_ui_panel(lv_obj_t* parent);
+// Background / text style for plain containers, applied by the theme callback.
+void ui_apply_base_style(lv_obj_t* obj);

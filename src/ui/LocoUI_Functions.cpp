@@ -1,7 +1,6 @@
-// LocoUI function-button subsystem — split out of LocoUI.cpp.
-// Builds the per-loco function buttons from the loco JSON, lays them out per
-// page, and handles their press / paging events. Shared layout constants live
-// in LocoUI.h.
+// LocoUI functions. The first few in the loco's set get fixed buttons on the
+// Loco tab; a full-screen grid shows all of them. The order comes from the web
+// editor, so dragging a function to the top there puts it on the Loco tab.
 #include "LocoUI.h"
 #include "Theme.h"
 #include <FileSystems.h>
@@ -9,7 +8,6 @@
 #include <Settings.h>
 #include <StreamUtils.h>
 
-LV_FONT_DECLARE(fa_icons_18);
 
 // Encode a Unicode codepoint (U+0800..U+FFFF) as a null-terminated UTF-8 string
 static void cp_to_utf8(uint32_t cp, char buf[5]) {
@@ -25,255 +23,361 @@ static void cp_to_utf8(uint32_t cp, char buf[5]) {
     }
 }
 
-static lv_color_t rgb565_to_lv(uint16_t c) {
-    uint8_t r5 = (c >> 11) & 0x1F;
-    uint8_t g6 = (c >>  5) & 0x3F;
-    uint8_t b5 =  c        & 0x1F;
-    return lv_color_make((r5 << 3) | (r5 >> 2),
-                         (g6 << 2) | (g6 >> 4),
-                         (b5 << 3) | (b5 >> 2));
-}
-
 static const char* BUILTIN_PATHS[] = {
     "/www/fns/builtin-basic.json",
     "/www/fns/builtin-extended.json",
 };
 
-void LocoUI::buildFunctionButtons(JsonDocument& locoDoc) {
-    JsonArrayConst locoFunctions;
-    if (locoDoc["functions"].is<JsonArray>()) {
-        locoFunctions = locoDoc["functions"].as<JsonArray>();
-    } else {
-        File functionFile;
+bool LocoUI::loadFunctionJson(DynamicJsonDocument& doc, fs::FS& fs, const String& path) {
+    static constexpr size_t INITIAL_CAPACITY = 4096;
+    static constexpr size_t MAX_CAPACITY     = 16384;
+    static constexpr size_t HEAP_RESERVE     = 8192;  // leave room for the widgets
+
+    StaticJsonDocument<64> filter;
+    filter["name"] = true;
+    filter["functions"] = true;
+
+    for (size_t capacity = INITIAL_CAPACITY; ; capacity *= 2) {
+        File file = fs.open(path);
+        if (!file) return false;
+
+        doc = DynamicJsonDocument(capacity);
+        ReadBufferingStream buffered(file, 64);
+        DeserializationError err = deserializeJson(doc, buffered, DeserializationOption::Filter(filter));
+        file.close();
+
+        if (err == DeserializationError::NoMemory &&
+            capacity * 2 <= MAX_CAPACITY &&
+            ESP.getMaxAllocHeap() > capacity * 2 + HEAP_RESERVE) {
+            continue;  // didn't fit: retry with double the space
+        }
+        if (err) {
+            Serial.printf("[Loco] %s: %s at %u bytes, functions may be missing\n",
+                          path.c_str(), err.c_str(), (unsigned)capacity);
+        }
+        doc.shrinkToFit();  // hand unused space back before building widgets
+        return !err;
+    }
+}
+
+// Reads the loco's function set into _fns, so the JSON can be freed before any
+// widgets are created.
+void LocoUI::loadFunctions(DynamicJsonDocument& locoDoc) {
+    if (!locoDoc["functions"].is<JsonArray>()) {
         fs::FS& fs = Settings.getFS();
-        bool builtinLoaded = false;
+        bool loaded = false;
 
-        if (locoDoc.containsKey("functions")) {
-            const char* fnPath = locoDoc["functions"].as<const char*>();
-            if (fnPath && strncmp(fnPath, "builtin:", 8) == 0) {
-                int idx = atoi(fnPath + 8);
-                if (idx >= 0 && idx < (int)(sizeof(BUILTIN_PATHS) / sizeof(BUILTIN_PATHS[0]))) {
-                    File builtinFile = WebsiteFS.open(BUILTIN_PATHS[idx]);
-                    if (builtinFile) {
-                        StaticJsonDocument<32> filter;
-                        filter["functions"] = true;
-                        locoDoc.clear();
-                        deserializeJson(locoDoc, builtinFile, DeserializationOption::Filter(filter));
-                        builtinFile.close();
-                        locoFunctions = locoDoc["functions"].as<JsonArray>();
-                        builtinLoaded = true;
-                    }
-                }
-            } else if (fnPath && fs.exists(fnPath)) {
-                functionFile = fs.open(fnPath);
+        // Copied, because loading replaces the document it came from
+        const String fnPath = locoDoc["functions"] | "";
+        if (fnPath.startsWith("builtin:")) {
+            int idx = fnPath.substring(8).toInt();
+            if (idx >= 0 && idx < (int)(sizeof(BUILTIN_PATHS) / sizeof(BUILTIN_PATHS[0]))) {
+                loadFunctionJson(locoDoc, WebsiteFS, BUILTIN_PATHS[idx]);
+                loaded = locoDoc["functions"].is<JsonArray>();
             }
-        }
-        if (!builtinLoaded && !functionFile) {
-            if (WebsiteFS.exists("/default.json")) {
-                functionFile = WebsiteFS.open("/default.json");
-            } else if (fs.exists("/default.json")) {
-                functionFile = fs.open("/default.json");
-            }
+        } else if (fnPath.length() > 0 && fs.exists(fnPath)) {
+            loadFunctionJson(locoDoc, fs, fnPath);
+            loaded = locoDoc["functions"].is<JsonArray>();
         }
 
-        if (functionFile) {
-            StaticJsonDocument<32> filter;
-            filter["functions"] = true;
-            deserializeJson(locoDoc, functionFile, DeserializationOption::Filter(filter));
-            locoFunctions = locoDoc["functions"].as<JsonArray>();
-            functionFile.close();
+        if (!loaded) {
+            if (WebsiteFS.exists("/default.json"))  loadFunctionJson(locoDoc, WebsiteFS, "/default.json");
+            else if (fs.exists("/default.json"))    loadFunctionJson(locoDoc, fs, "/default.json");
         }
     }
 
-    static lv_style_t fn_btn_base_style;
-    lv_style_init(&fn_btn_base_style);
-    lv_style_set_radius(&fn_btn_base_style, LV_RADIUS_CIRCLE);
-    lv_style_set_bg_color(&fn_btn_base_style, tc(TC_SURFACE_RAISED));
-    lv_style_set_border_color(&fn_btn_base_style, tc(TC_BORDER_STRONG));
-    lv_style_set_border_width(&fn_btn_base_style, 1);
-    lv_style_set_shadow_width(&fn_btn_base_style, 0);
-    lv_style_set_shadow_opa(&fn_btn_base_style, LV_OPA_40);
+    for (JsonArrayConst row : locoDoc["functions"].as<JsonArrayConst>()) {
+        for (JsonObjectConst fn : row) {
+            FnDef def;
+            def.fn = fn["fn"] | 0;
+            if (def.fn >= 32) continue;
+            def.latching    = fn["latching"] | true;
+            def.idleIcon    = fn["btn"]["idle"]["icon"]    | (uint16_t)0;
+            def.pressedIcon = fn["btn"]["pressed"]["icon"] | (uint16_t)0;
+            if (!def.pressedIcon) def.pressedIcon = def.idleIcon;
 
-    for (JsonArrayConst const& row : locoFunctions) {
-        for (JsonObjectConst const& fn : row) {
-            uint8_t func = fn["fn"];
-            bool latching = fn["latching"] | true;
-            const char* idle_label   = fn["btn"]["idle"]["label"].as<const char*>();
-            const char* pressed_label = fn["btn"]["pressed"]["label"].as<const char*>();
-            uint32_t idle_cp    = fn["btn"]["idle"]["icon"]    | (uint32_t)0;
-            uint32_t pressed_cp = fn["btn"]["pressed"]["icon"] | (uint32_t)0;
-
-            lv_color_t idle_fill   = rgb565_to_lv(fn["btn"]["idle"]["fill"]     | (uint16_t)0x0000);
-            lv_color_t idle_border = rgb565_to_lv(fn["btn"]["idle"]["border"]   | (uint16_t)0xFFFF);
-            lv_color_t idle_color  = rgb565_to_lv(fn["btn"]["idle"]["color"]    | (uint16_t)0xFFFF);
-            lv_color_t press_fill   = rgb565_to_lv(fn["btn"]["pressed"]["fill"]   | (uint16_t)0xFFFF);
-            lv_color_t press_border = rgb565_to_lv(fn["btn"]["pressed"]["border"] | (uint16_t)0xFFFF);
-            lv_color_t press_color  = rgb565_to_lv(fn["btn"]["pressed"]["color"]  | (uint16_t)0x0000);
-
-            lv_obj_t* btn = lv_btn_create(_container);
-            lv_obj_set_size(btn, us(36), us(36));
-            lv_obj_add_style(btn, &fn_btn_base_style, 0);
-            lv_obj_set_style_bg_color(btn, press_fill, LV_STATE_CHECKED);
-            lv_obj_set_style_border_color(btn, lv_color_hex(0x00e5ff), LV_STATE_CHECKED);
-            lv_obj_set_style_border_width(btn, 2, LV_STATE_CHECKED);
-            lv_obj_set_style_shadow_width(btn, 4, LV_STATE_CHECKED);
-            lv_obj_set_style_shadow_color(btn, lv_color_hex(0x00e5ff), LV_STATE_CHECKED);
-            lv_obj_set_style_shadow_opa(btn, LV_OPA_50, LV_STATE_CHECKED);
-
-            if (latching) {
-                lv_obj_add_flag(btn, LV_OBJ_FLAG_CHECKABLE);
-            } else {
-                lv_obj_set_style_bg_color(btn, press_fill, LV_STATE_PRESSED);
-                lv_obj_set_style_border_color(btn, press_color, LV_STATE_PRESSED);
-                auto swap_icons = [](lv_event_t* e) {
-                    lv_obj_t* b = (lv_obj_t*)lv_event_get_target(e);
-                    if (lv_obj_get_child_cnt(b) < 2) return;
-                    bool pressing = (lv_event_get_code(e) == LV_EVENT_PRESSED);
-                    lv_obj_t* show = lv_obj_get_child(b, pressing ? 1 : 0);
-                    lv_obj_t* hide = lv_obj_get_child(b, pressing ? 0 : 1);
-                    lv_obj_clear_flag(show, LV_OBJ_FLAG_HIDDEN);
-                    lv_obj_add_flag(hide, LV_OBJ_FLAG_HIDDEN);
-                };
-                lv_obj_add_event_cb(btn, swap_icons, LV_EVENT_PRESSED,    nullptr);
-                lv_obj_add_event_cb(btn, swap_icons, LV_EVENT_RELEASED,   nullptr);
-                lv_obj_add_event_cb(btn, swap_icons, LV_EVENT_PRESS_LOST, nullptr);
-            }
-
-            auto create_visual = [btn, func](uint32_t cp, const char* label, lv_color_t col) -> lv_obj_t* {
-                lv_obj_t* visual_obj = lv_label_create(btn);
-                lv_obj_set_style_text_color(visual_obj, col, 0);
-                if (cp > 0) {
-                    char utf8[5] = {0};
-                    cp_to_utf8(cp, utf8);
-                    lv_obj_set_style_text_font(visual_obj, &fa_icons_18, 0);
-                    lv_label_set_text(visual_obj, utf8);
-                } else if (label && strlen(label) > 0) {
-                    lv_obj_set_style_text_font(visual_obj, &lv_font_montserrat_10, 0);
-                    lv_label_set_text(visual_obj, label);
-                } else {
-                    lv_obj_set_style_text_font(visual_obj, &lv_font_montserrat_10, 0);
-                    lv_label_set_text_fmt(visual_obj, "F%d", func);
-                }
-                lv_obj_center(visual_obj);
-                return visual_obj;
-            };
-
-            const uint32_t eff_press_cp    = pressed_cp ? pressed_cp : idle_cp;
-            const char*    eff_press_label = (pressed_label && strlen(pressed_label) > 0) ? pressed_label : idle_label;
-
-            lv_obj_t* idle_obj    = create_visual(idle_cp,      idle_label,       idle_color);
-            lv_obj_t* pressed_obj = create_visual(eff_press_cp, eff_press_label,  press_color);
-
-            bool is_checked = _loco.functions.test(func);
-            if (is_checked) {
-                lv_obj_add_state(btn, LV_STATE_CHECKED);
-                lv_obj_add_flag(idle_obj, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_add_flag(pressed_obj, LV_OBJ_FLAG_HIDDEN);
-            }
-
-            lv_obj_set_user_data(btn, (void*)(uintptr_t)func);
-            lv_obj_add_event_cb(btn, fn_btn_event_cb, LV_EVENT_VALUE_CHANGED, this);
-            lv_obj_add_event_cb(btn, fn_btn_event_cb, LV_EVENT_CLICKED, this);
-
-            lv_obj_add_flag(btn, LV_OBJ_FLAG_HIDDEN);
-            _fnButtons.push_back(btn);
+            def.name = fn["name"] | "";
+            if (def.name.isEmpty()) def.name = fn["btn"]["idle"]["label"] | "";
+            if (def.name.isEmpty()) def.name = "F" + String(def.fn);
+            _fns.push_back(def);
         }
     }
 }
 
-void LocoUI::renderFunctionPage() {
-    for (auto btn : _fnButtons) {
-        lv_obj_add_flag(btn, LV_OBJ_FLAG_HIDDEN);
-    }
+// ── Buttons on the Loco tab ──────────────────────────────────────────────────
 
-    int start_idx = _fnPage * FN_PER_PAGE;
-    for (int i = 0; i < FN_PER_PAGE; i++) {
-        int idx = start_idx + i;
-        if (idx >= (int)_fnButtons.size()) break;
+void LocoUI::buildFunctionButtons() {
+    const int W = lv_display_get_horizontal_resolution(lv_display_get_default());
+    const int count = min((int)_fns.size(), MAIN_FN_COUNT);
 
-        lv_obj_t* btn = _fnButtons[idx];
-        lv_obj_clear_flag(btn, LV_OBJ_FLAG_HIDDEN);
+    for (int i = 0; i < count; i++) {
+        lv_obj_t* btn = make_ui_btn(_container, "", nullptr);
+        lv_obj_set_size(btn, LAYOUT.btn, LAYOUT.btn);
+        lv_obj_set_pos(btn, i < LAYOUT.fnRows ? LAYOUT.margin : W - LAYOUT.margin - LAYOUT.btn,
+                       LAYOUT.fnTop + (i % LAYOUT.fnRows) * (LAYOUT.btn + LAYOUT.fnGap));
+        lv_obj_set_ext_click_area(btn, LAYOUT.fnGap / 2); // easier to hit on the small panel
+        lv_obj_set_user_data(btn, (void*)(intptr_t)i);
 
-        // Row layout differs per board. The address/nav bar occupies the top of
-        // the screen, so the extra 4th row can't go above the 6-button layout's
-        // top row without overlapping it. Instead the 4 rows fill the band below
-        // the address bar down to the bottom control row, with spacing kept as
-        // close to the 6-button version (44/250) as fits (39/250).
-        lv_coord_t contentH = (lv_coord_t)(lv_display_get_vertical_resolution(lv_display_get_default()) - 70);
-        int rowInCol = i % FN_ROWS;
-        int y_pos = (int)(contentH * fnTopOffset() / 250) + rowInCol * (int)(contentH * fnSpacing() / 250);
-        if (i < FN_ROWS) lv_obj_align(btn, LV_ALIGN_TOP_LEFT, us(2), y_pos);
-        else             lv_obj_align(btn, LV_ALIGN_TOP_RIGHT, us(-2), y_pos);
-    }
-
-    if (_pageBtn && _pageBtnLabel) {
-        int totalPages = ((int)_fnButtons.size() + FN_PER_PAGE - 1) / FN_PER_PAGE;
-        if (totalPages > 1) {
-            lv_obj_clear_flag(_pageBtn, LV_OBJ_FLAG_HIDDEN);
-            lv_label_set_text_fmt(_pageBtnLabel, "Fn\n%d/%d", _fnPage + 1, totalPages);
+        lv_obj_t* lbl = lv_obj_get_child(btn, 0);
+        if (_fns[i].idleIcon) {
+            lv_obj_set_style_text_font(lbl, &icons_18, 0);
         } else {
-            lv_obj_add_flag(_pageBtn, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_style_text_font(lbl, &lv_font_montserrat_10, 0);
+            lv_label_set_long_mode(lbl, LV_LABEL_LONG_CLIP);
+            lv_obj_set_width(lbl, LAYOUT.btn - 4);
         }
+
+        if (_loco.address == 0) {
+            lv_obj_add_state(btn, LV_STATE_DISABLED);
+        } else if (_fns[i].latching) {
+            lv_obj_add_event_cb(btn, fn_btn_event_cb, LV_EVENT_CLICKED, this);
+        } else {
+            lv_obj_add_event_cb(btn, fn_btn_event_cb, LV_EVENT_PRESSED, this);
+            lv_obj_add_event_cb(btn, fn_btn_event_cb, LV_EVENT_RELEASED, this);
+            lv_obj_add_event_cb(btn, fn_btn_event_cb, LV_EVENT_PRESS_LOST, this);
+        }
+
+        _fnButtons.push_back(btn);
+        showFunction(i);
     }
 }
-
-void LocoUI::toggleFunctionButtons(std::bitset<32> toggle) {
-    for (auto child : _fnButtons) {
-        uint8_t func = (uintptr_t)lv_obj_get_user_data(child);
-        if (toggle.test(func)) {
-            bool is_checked = _loco.functions.test(func);
-            if (is_checked) lv_obj_add_state(child, LV_STATE_CHECKED);
-            else            lv_obj_clear_state(child, LV_STATE_CHECKED);
-            if (lv_obj_get_child_cnt(child) >= 2) {
-                lv_obj_t* idle_obj    = lv_obj_get_child(child, 0);
-                lv_obj_t* pressed_obj = lv_obj_get_child(child, 1);
-                if (is_checked) {
-                    lv_obj_add_flag(idle_obj, LV_OBJ_FLAG_HIDDEN);
-                    lv_obj_clear_flag(pressed_obj, LV_OBJ_FLAG_HIDDEN);
-                } else {
-                    lv_obj_add_flag(pressed_obj, LV_OBJ_FLAG_HIDDEN);
-                    lv_obj_clear_flag(idle_obj, LV_OBJ_FLAG_HIDDEN);
-                }
-            }
-        }
-    }
-}
-
 
 void LocoUI::fn_btn_event_cb(lv_event_t * e) {
     LocoUI* ui = (LocoUI*)lv_event_get_user_data(e);
-    lv_obj_t* btn = (lv_obj_t*)lv_event_get_target(e);
-    uint8_t func = (uintptr_t)lv_obj_get_user_data(btn);
-    bool is_checked = lv_obj_has_state(btn, LV_STATE_CHECKED);
+    int idx = (intptr_t)lv_obj_get_user_data((lv_obj_t*)lv_event_get_current_target(e));
 
-    if (lv_event_get_code(e) == LV_EVENT_VALUE_CHANGED) {
-        if (lv_obj_get_child_cnt(btn) >= 2) {
-            lv_obj_t* idle_obj    = lv_obj_get_child(btn, 0);
-            lv_obj_t* pressed_obj = lv_obj_get_child(btn, 1);
-            if (is_checked) {
-                lv_obj_add_flag(idle_obj, LV_OBJ_FLAG_HIDDEN);
-                lv_obj_clear_flag(pressed_obj, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_add_flag(pressed_obj, LV_OBJ_FLAG_HIDDEN);
-                lv_obj_clear_flag(idle_obj, LV_OBJ_FLAG_HIDDEN);
-            }
+    switch (lv_event_get_code(e)) {
+        case LV_EVENT_CLICKED: ui->setFunction(idx, !ui->_loco.functions.test(ui->_fns[idx].fn)); break;
+        case LV_EVENT_PRESSED: ui->holdFunction(idx); break;
+        default:               ui->releaseHeldFunction(); break;
+    }
+}
+
+// ── State ────────────────────────────────────────────────────────────────────
+
+void LocoUI::setFunction(int idx, bool on) {
+    if (!_connected || _loco.address == 0) return;
+    const uint8_t fn = _fns[idx].fn;
+    if (_activeConsist) {
+        if (on) _dccex.functionOn(_activeConsist, fn);
+        else    _dccex.functionOff(_activeConsist, fn);
+    } else if (_activeLoco) {
+        if (on) _dccex.functionOn(_activeLoco, fn);
+        else    _dccex.functionOff(_activeLoco, fn);
+    }
+    _loco.functions.set(fn, on);
+    showFunction(idx);
+}
+
+// Momentary functions (horn, coupler) are on only while the button is held.
+void LocoUI::holdFunction(int idx) {
+    releaseHeldFunction();
+    if (!_connected) return;
+    _heldFn = idx;
+    setFunction(idx, true);
+}
+
+void LocoUI::releaseHeldFunction() {
+    // If the link is down, remember it: setConnected() releases it on reconnect
+    if (_heldFn < 0 || !_connected) return;
+    int idx = _heldFn;
+    _heldFn = -1;
+    if (idx < (int)_fns.size()) setFunction(idx, false);
+}
+
+void LocoUI::showFunction(int idx) {
+    const FnDef& def = _fns[idx];
+    const bool on = _loco.functions.test(def.fn);
+
+    if (idx < (int)_fnButtons.size()) {
+        lv_obj_t* btn = _fnButtons[idx];
+        if (on) lv_obj_add_state(btn, LV_STATE_CHECKED);
+        else    lv_obj_remove_state(btn, LV_STATE_CHECKED);
+
+        lv_obj_t* lbl = lv_obj_get_child(btn, 0);
+        if (def.idleIcon) {
+            char utf8[5];
+            cp_to_utf8(on ? def.pressedIcon : def.idleIcon, utf8);
+            lv_label_set_text(lbl, utf8);
+        } else {
+            lv_label_set_text(lbl, def.name.c_str());
         }
     }
+    if (_grid) {
+        if (on) lv_buttonmatrix_set_button_ctrl(_grid, idx, LV_BUTTONMATRIX_CTRL_CHECKED);
+        else    lv_buttonmatrix_clear_button_ctrl(_grid, idx, LV_BUTTONMATRIX_CTRL_CHECKED);
+    }
+    showFunctionBadge();
+}
 
-    if (ui->_activeConsist) {
-        if (is_checked) ui->_dccex.functionOn(ui->_activeConsist, func);
-        else            ui->_dccex.functionOff(ui->_activeConsist, func);
-    } else if (ui->_activeLoco) {
-        if (is_checked) ui->_dccex.functionOn(ui->_activeLoco, func);
-        else            ui->_dccex.functionOff(ui->_activeLoco, func);
+void LocoUI::showFunctionBadge() {
+    if (!_fnBadge) return;
+    int hidden = 0;
+    for (int i = MAIN_FN_COUNT; i < (int)_fns.size(); i++)
+        if (_loco.functions.test(_fns[i].fn)) hidden++;
+    if (hidden) {
+        lv_label_set_text_fmt(_fnBadge, "%d", hidden);
+        lv_obj_clear_flag(_fnBadge, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(_fnBadge, LV_OBJ_FLAG_HIDDEN);
     }
 }
 
-void LocoUI::page_btn_event_cb(lv_event_t * e) {
-    LocoUI* ui = (LocoUI*)lv_event_get_user_data(e);
-    ui->_fnPage++;
-    if (ui->_fnPage * FN_PER_PAGE >= (int)ui->_fnButtons.size()) ui->_fnPage = 0;
-    ui->renderFunctionPage();
+// ── All functions screen ─────────────────────────────────────────────────────
+// One button matrix draws every function, so it costs a single widget rather
+// than two or three per function, and only while it's open.
+
+void LocoUI::openFunctionGrid() {
+    if (_gridScreen || _loco.address == 0 || _fns.empty()) return;
+
+    static constexpr int COLS = 4;
+    static constexpr int MIN_ROWS = 7; // 28 functions; keeps button size steady for smaller sets
+    const bool big = LAYOUT.btn >= 50;
+    const int W = lv_display_get_horizontal_resolution(lv_display_get_default());
+    const int H = lv_display_get_vertical_resolution(lv_display_get_default());
+    const int m = LAYOUT.margin;
+    const int headH = big ? 46 : 36;
+    const int gap = big ? 6 : 4;
+
+    _gridScreen = lv_obj_create(lv_layer_top());
+    lv_obj_set_size(_gridScreen, LV_PCT(100), LV_PCT(100));
+    lv_obj_set_style_pad_all(_gridScreen, 0, 0);
+    lv_obj_set_style_border_width(_gridScreen, 0, 0);
+    lv_obj_set_style_radius(_gridScreen, 0, 0);
+    lv_obj_clear_flag(_gridScreen, LV_OBJ_FLAG_SCROLLABLE);
+
+    // Header: back | title and speed | STOP
+    lv_obj_t* back = make_ui_btn(_gridScreen, LV_SYMBOL_LEFT, &icons_ui_16);
+    lv_obj_set_size(back, headH, headH);
+    lv_obj_set_pos(back, m, m);
+    lv_obj_add_event_cb(back, [](lv_event_t* e) {
+        ((LocoUI*)lv_event_get_user_data(e))->closeFunctionGrid();
+    }, LV_EVENT_CLICKED, this);
+
+    lv_obj_t* title = lv_label_create(_gridScreen);
+    lv_label_set_text(title, "Functions");
+    lv_obj_set_pos(title, m + headH + 10, m + (big ? 4 : 1));
+
+    _gridInfo = lv_label_create(_gridScreen);
+    lv_obj_set_style_text_font(_gridInfo, &lv_font_montserrat_12, 0);
+    lv_obj_set_style_text_color(_gridInfo, tc(TC_TEXT_SECONDARY), 0);
+    lv_obj_set_pos(_gridInfo, m + headH + 10, m + (big ? 26 : 19));
+
+    lv_obj_t* stop = make_ui_btn(_gridScreen, "STOP", &lv_font_montserrat_12);
+    lv_obj_set_size(stop, LAYOUT.stopW, headH);
+    lv_obj_align(stop, LV_ALIGN_TOP_RIGHT, -m, m);
+    lv_obj_set_style_bg_color(stop, tc(TC_DANGER), 0);
+    lv_obj_set_style_text_color(stop, lv_color_white(), 0);
+    lv_obj_add_event_cb(stop, stop_btn_event_cb, LV_EVENT_PRESSED, this);
+    lv_obj_add_event_cb(stop, stop_btn_event_cb, LV_EVENT_LONG_PRESSED, this);
+
+    // Icon font first, falling back to small text for the names
+    static lv_font_t gridFont;
+    gridFont = icons_18;
+    gridFont.fallback = &lv_font_montserrat_10;
+
+    const int count = _fns.size();
+    const int rows  = (count + COLS - 1) / COLS;
+    const size_t maxName = big ? 11 : 8;
+
+    // Text first, then pointers to it: growing the vector would move the strings
+    _gridText.clear();
+    _gridText.reserve(count);
+    for (const FnDef& def : _fns) {
+        String text;
+        if (def.idleIcon) {
+            char utf8[5];
+            cp_to_utf8(def.idleIcon, utf8);
+            text = String(utf8) + "\n";
+        }
+        text += def.name.length() > maxName ? def.name.substring(0, maxName) : def.name;
+        _gridText.push_back(text);
+    }
+    _gridMap.clear();
+    _gridMap.reserve(rows * (COLS + 1) + 1);
+    for (int i = 0; i < rows * COLS; i++) {
+        if (i && i % COLS == 0) _gridMap.push_back("\n");
+        _gridMap.push_back(i < count ? _gridText[i].c_str() : " ");
+    }
+    _gridMap.push_back("");
+
+    const int top   = 2 * m + headH;
+    const int cellH = (H - m - top - (max(rows, MIN_ROWS) - 1) * gap) / max(rows, MIN_ROWS);
+
+    _grid = lv_buttonmatrix_create(_gridScreen);
+    lv_obj_set_pos(_grid, m, top);
+    lv_obj_set_size(_grid, W - 2 * m, rows * cellH + (rows - 1) * gap);
+    lv_obj_set_style_bg_opa(_grid, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(_grid, 0, 0);
+    lv_obj_set_style_pad_all(_grid, 0, 0);
+    lv_obj_set_style_pad_row(_grid, gap, 0);
+    lv_obj_set_style_pad_column(_grid, gap, 0);
+
+    const lv_style_selector_t ITEM         = LV_PART_ITEMS;
+    const lv_style_selector_t ITEM_ON      = (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_CHECKED;
+    const lv_style_selector_t ITEM_PRESSED = (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_PRESSED;
+    lv_obj_set_style_text_font(_grid, &gridFont, ITEM);
+    lv_obj_set_style_text_align(_grid, LV_TEXT_ALIGN_CENTER, ITEM);
+    lv_obj_set_style_text_line_space(_grid, big ? 0 : -6, ITEM);
+    lv_obj_set_style_text_color(_grid, tc(TC_TEXT_SECONDARY), ITEM);
+    lv_obj_set_style_bg_color(_grid, tc(TC_SURFACE), ITEM);
+    lv_obj_set_style_radius(_grid, 8, ITEM);
+    lv_obj_set_style_border_width(_grid, 0, ITEM);
+    lv_obj_set_style_shadow_width(_grid, 0, ITEM);
+    lv_obj_set_style_bg_color(_grid, tc(TC_ACCENT_FILL), ITEM_ON);
+    lv_obj_set_style_text_color(_grid, lv_color_white(), ITEM_ON);
+    lv_obj_set_style_border_width(_grid, 2, ITEM_PRESSED);
+    lv_obj_set_style_border_color(_grid, tc(TC_ACCENT), ITEM_PRESSED);
+    lv_obj_set_style_bg_color(_grid, tc(TC_BORDER_STRONG), ITEM_PRESSED);
+
+    lv_buttonmatrix_set_map(_grid, _gridMap.data());
+    for (int i = 0; i < rows * COLS; i++) {
+        if (i >= count)
+            lv_buttonmatrix_set_button_ctrl(_grid, i, LV_BUTTONMATRIX_CTRL_HIDDEN);
+        else if (_loco.functions.test(_fns[i].fn))
+            lv_buttonmatrix_set_button_ctrl(_grid, i, LV_BUTTONMATRIX_CTRL_CHECKED);
+    }
+    for (lv_event_code_t code : { LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST })
+        lv_obj_add_event_cb(_grid, fn_grid_event_cb, code, this);
+
+    _gridDown = -1;
+    showSpeed();
 }
 
+void LocoUI::closeFunctionGrid() {
+    if (!_gridScreen) return;
+    releaseHeldFunction();
+    lv_obj_t* screen = _gridScreen;
+    _gridScreen = _grid = _gridInfo = nullptr;
+    lv_obj_del(screen);
+    // The matrix used these strings directly, so they go after it does
+    std::vector<const char*>().swap(_gridMap);
+    std::vector<String>().swap(_gridText);
+}
+
+void LocoUI::fn_grid_event_cb(lv_event_t * e) {
+    LocoUI* ui = (LocoUI*)lv_event_get_user_data(e);
+    if (!ui->_grid) return;
+    uint32_t sel = lv_buttonmatrix_get_selected_button(ui->_grid);
+    int idx = sel < ui->_fns.size() ? (int)sel : -1; // also covers "none"
+
+    switch (lv_event_get_code(e)) {
+        case LV_EVENT_PRESSED:
+            ui->_gridDown = idx;
+            if (idx >= 0 && !ui->_fns[idx].latching) ui->holdFunction(idx);
+            break;
+        case LV_EVENT_PRESSING:
+            if (idx != ui->_gridDown) ui->releaseHeldFunction(); // slid off the button
+            break;
+        case LV_EVENT_RELEASED:
+            ui->releaseHeldFunction();
+            if (idx >= 0 && idx == ui->_gridDown && ui->_fns[idx].latching)
+                ui->setFunction(idx, !ui->_loco.functions.test(ui->_fns[idx].fn));
+            ui->_gridDown = -1;
+            break;
+        default:
+            ui->releaseHeldFunction();
+            ui->_gridDown = -1;
+            break;
+    }
+}

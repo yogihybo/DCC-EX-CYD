@@ -496,7 +496,7 @@ void SettingsUI::throttle_programming_event_cb(lv_event_t * e) {
   // Status label
   lv_obj_t* lbl = lv_label_create(overlay);
   lv_label_set_text(lbl, LV_SYMBOL_SETTINGS "  Throttle Programming Mode");
-  lv_obj_set_style_text_font(lbl, &lv_font_montserrat_14, 0);
+  lv_obj_set_style_text_font(lbl, &icons_ui_14, 0);
   lv_obj_set_style_text_align(lbl, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_set_style_pad_bottom(lbl, us(8), 0);
 

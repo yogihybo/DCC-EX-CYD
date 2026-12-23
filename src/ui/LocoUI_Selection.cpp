@@ -36,7 +36,6 @@ void LocoUI::buildSelectionMenu() {
     // CYD: allow vertical scrolling so the Recent chips can't clip Release.
     lv_obj_set_scroll_dir(_selectionMenu, LV_DIR_VER);
 #endif
-    lv_obj_add_flag(_selectionMenu, LV_OBJ_FLAG_HIDDEN);
 
     lv_obj_t* title_row = lv_obj_create(_selectionMenu);
     lv_obj_set_width(title_row, LV_PCT(100));
@@ -166,19 +165,27 @@ void LocoUI::showKeypad() {
 }
 
 void LocoUI::hideKeypad() {
-  if (_keyboard) { lv_obj_delete_async(_keyboard); _keyboard = nullptr; }
-  if (_textarea) { lv_obj_delete_async(_textarea); _textarea = nullptr; }
+  // The text area is inside _keyboard, so it goes too
+  if (_keyboard) lv_obj_delete_async(_keyboard);
+  _keyboard = nullptr;
+  _textarea = nullptr;
+}
+
+// Built when opened and deleted when closed, rather than kept hidden.
+void LocoUI::openSelectionMenu() {
+    if (!_selectionMenu) buildSelectionMenu();
+    lv_obj_move_foreground(_selectionMenu);
+    lv_obj_clear_flag(_selectionMenu, LV_OBJ_FLAG_HIDDEN);
 }
 
 void LocoUI::open_selection_event_cb(lv_event_t * e) {
-    LocoUI* ui = (LocoUI*)lv_event_get_user_data(e);
-    lv_obj_move_foreground(ui->_selectionMenu);
-    lv_obj_clear_flag(ui->_selectionMenu, LV_OBJ_FLAG_HIDDEN);
+    ((LocoUI*)lv_event_get_user_data(e))->openSelectionMenu();
 }
 
 void LocoUI::close_selection_event_cb(lv_event_t * e) {
     LocoUI* ui = (LocoUI*)lv_event_get_user_data(e);
-    if (ui->_selectionMenu) lv_obj_add_flag(ui->_selectionMenu, LV_OBJ_FLAG_HIDDEN);
+    if (ui->_selectionMenu) lv_obj_delete_async(ui->_selectionMenu);
+    ui->_selectionMenu = nullptr;
     ui->_groupsDoc.reset();
 }
 
@@ -305,7 +312,7 @@ void LocoUI::close_name_menu_event_cb(lv_event_t * e) {
         ui->_nameMenu = nullptr;
     }
     ui->_groupsDoc.reset();
-    if (ui->_selectionMenu) lv_obj_clear_flag(ui->_selectionMenu, LV_OBJ_FLAG_HIDDEN);
+    ui->openSelectionMenu();
 }
 
 void LocoUI::group_btn_event_cb(lv_event_t * e) {
@@ -358,10 +365,13 @@ void LocoUI::group_btn_event_cb(lv_event_t * e) {
     fs::FS& fs = Settings.getFS();
 
     if (fs.exists("/groups.json")) {
-        ui->_groupsDoc = std::make_unique<DynamicJsonDocument>(1024);
         File groupsFile = fs.open("/groups.json");
+        // Each address needs up to 8x its length in the file once parsed
+        const size_t capacity = constrain(groupsFile.size() * 8, (size_t)512, (size_t)8192);
+        ui->_groupsDoc = std::make_unique<DynamicJsonDocument>(capacity);
         ReadBufferingStream buffered(groupsFile, 64);
         deserializeJson(*ui->_groupsDoc, buffered);
+        ui->_groupsDoc->shrinkToFit();
         groupsFile.close();
 
         JsonArray groups = ui->_groupsDoc->as<JsonArray>();
@@ -443,7 +453,8 @@ void LocoUI::group_selected_event_cb(lv_event_t * e) {
 void LocoUI::release_btn_event_cb(lv_event_t * e) {
     LocoUI* ui = (LocoUI*)lv_event_get_user_data(e);
     if (ui->_activeConsist) {
-        ui->_dccex.setThrottle(ui->_activeConsist, 0, Direction::Forward);
+        ui->sendNow(0);
+        ui->_lastLocalSpeedMs = 0;
         ui->_dccex.deleteCSConsist(ui->_activeConsist);
         ui->_activeConsist = nullptr;
         Serial.printf("[DCC] Consist '%s' released\n", ui->_consistName.c_str());
@@ -454,8 +465,8 @@ void LocoUI::release_btn_event_cb(lv_event_t * e) {
     }
     if (ui->_loco.address != 0) {
         if (ui->_activeLoco) {
-            ui->_dccex.setThrottle(ui->_activeLoco, 0,
-                ui->_loco.direction ? Direction::Forward : Direction::Reverse);
+            ui->sendNow(0); // immediate: a queued stop is lost when the loco is deleted
+            ui->_lastLocalSpeedMs = 0;
             char cmd[16];
             snprintf(cmd, sizeof(cmd), "- %d", ui->_loco.address);
             ui->_dccex.sendCommand(cmd);
@@ -480,8 +491,11 @@ void LocoUI::consist_btn_event_cb(lv_event_t* e) {
     // ConsistUI is self-owned; it deletes itself on Close or Drive
     new ConsistUI(ui->_dccex, lv_layer_top(), [ui](CSConsist* consist, const String& name) {
         ui->_activeConsist = consist;
+        delete ui->_activeLoco;
         ui->_activeLoco = nullptr;
         ui->_loco = {};
+        ui->_stopped = false;
+        ui->_lastLocalSpeedMs = 0;
         ui->_consistName = name;
         ui->_locoName = name;
         CSConsistMember* lead = consist->getFirstMember();

@@ -238,7 +238,7 @@ void ProgramUI::menu_btn_event_cb(lv_event_t* e) {
             ui->startTimeout();
             ui->_dccex.readLoco();
             break;
-        case 1: ui->newStep(Step::WRITE_ADDRESS_GET_ADDRESS, "Enter address", 10293, 1); break;
+        case 1: ui->newStep(Step::WRITE_ADDRESS_GET_ADDRESS, "Enter address", 10239, 1); break;
         case 2: ui->newStep(Step::READ_CV_BYTE_GET_CV,       "Read CV — enter number", 1024, 1); break;
         case 3: ui->newStep(Step::WRITE_CV_BYTE_GET_CV,      "Write CV — enter number", 1024, 1); break;
         case 4: ui->newStep(Step::READ_CV_BIT_GET_CV,        "Read Bit — enter CV number", 1024, 1); break;

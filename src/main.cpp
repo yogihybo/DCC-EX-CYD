@@ -503,9 +503,8 @@ void setup() {
   Settings.addEventListener(SettingsClass::Event::CS_CHANGE,
                             [](void *) {
                               // Disconnect so keepWiFiAlive reconnects with new values
+                              // (loop() notices the drop and updates the UI)
                               csClient.stop();
-                              csIsConnected = false;
-                              csInfo.connected = false;
                               WiFi.disconnect();
                             });
 
@@ -566,6 +565,7 @@ void loop() {
     dccexProtocol.sendCommand("s"); // Request server version/status
     if (xSemaphoreTake(lvgl_mutex, portMAX_DELAY) == pdTRUE) {
       set_header_cs_status(true);
+      if (locoUI) locoUI->setConnected(true);
       xSemaphoreGive(lvgl_mutex);
     }
   }
@@ -577,6 +577,7 @@ void loop() {
       csInfo.connected = false;
       Serial.printf("[DCC] Command Station disconnected\n");
       set_header_cs_status(false);
+      if (locoUI) locoUI->setConnected(false);
     }
 
     // Process CS protocol (delegate callbacks fire here, already holding mutex)
