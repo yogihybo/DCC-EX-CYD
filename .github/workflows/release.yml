@@ -65,10 +65,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-          PAGE: ${{ steps.pages.outputs.page_url }}
         run: |
-          case "$TAG" in *-*) early=--prerelease ;; *) early= ;; esac
-          gh release create "$TAG" dist/files/*.bin --repo "$GITHUB_REPOSITORY" --title "DCC-EX-CYD $TAG" $early \
-            --generate-notes --notes "**Install it from your browser: $PAGE** (Chrome or Edge on a computer)
-
-          The files below are for flashing by hand at address 0x0. **They erase saved locos and settings**, so download a backup first, or use the install page, which keeps them."
+          case "$TAG" in
+            *-alpha*) early=--prerelease; label=" (alpha)" ;;
+            *-*)      early=--prerelease; label=" (early version)" ;;
+            *)        early=; label= ;;
+          esac
+          gh release create "$TAG" dist/files/*.bin --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "DCC-EX-CYD ${TAG#v}$label" $early --notes-file dist/release-notes.md

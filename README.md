@@ -14,9 +14,9 @@ It began as a fork of [EX-T3-WiFi](https://github.com/DCC-EX/EX-T3-WiFi) and run
 </p>
 
 > [!WARNING]
-> **Work in progress.** This version has a new Loco tab, web editor and icons. It compiles for both boards but hasn't been tested
-> on a device yet, so expect rough edges. For the previous version, use
-> [commit `1aed0de`](https://github.com/yogihybo/DCC-EX-CYD/tree/1aed0de).
+> **This is an alpha: an early version for testing.** Expect faults. It has been tested on the 3.5" board, mostly with a simulated
+> Command Station, and not yet on the 2.8" CYD. Please [report any problems](https://github.com/yogihybo/DCC-EX-CYD/issues).
+> For the previous version, use [commit `1aed0de`](https://github.com/yogihybo/DCC-EX-CYD/tree/1aed0de).
 
 > [!WARNING]
 > **Don't rely on a WiFi throttle as your only way to stop a train.** If the connection drops, a moving train keeps moving
@@ -33,8 +33,8 @@ It began as a fork of [EX-T3-WiFi](https://github.com/DCC-EX/EX-T3-WiFi) and run
 - **Our own icons:** 140 function icons, including air horn, ditch lights, pantograph and sanding.
 
 > [!IMPORTANT]
-> **Updating from an earlier version?** Upload both the firmware and the website ([steps 3 and 4](#3-upload-the-firmware)):
-> the new firmware needs the new web pages.
+> **Updating from an earlier version?** The new firmware needs the new web pages. The [browser installer](#install) updates both.
+> With PlatformIO, do both [steps 3 and 4](#3-upload-the-firmware).
 
 ## What you get
 
@@ -91,7 +91,17 @@ There's no 3D-printed case for these boards yet. The parts in [`3d/`](3d/) are o
 
 ## Install
 
-You need a computer with [VS Code](https://code.visualstudio.com/) and its
+### From your browser
+
+**[Open the installer](https://yogihybo.github.io/DCC-EX-CYD/)** in Chrome or Edge on a computer. Choose your board, connect it with
+a USB **data** cable and click **Install**. Then [set up the touchscreen and WiFi](#5-set-up-the-touchscreen-and-wifi).
+
+This installs the latest alpha. The files for flashing by hand are under
+[Releases](https://github.com/yogihybo/DCC-EX-CYD/releases), but they erase saved locos and settings.
+
+### With PlatformIO
+
+Use this to build the newest code yourself, or to change it. You need a computer with [VS Code](https://code.visualstudio.com/) and its
 [PlatformIO extension](https://platformio.org/install/ide?install=vscode), and a USB **data** cable.
 
 ### 1. Get this project
@@ -128,7 +138,7 @@ The WiFi symbol at the top turns on when you're connected. If a name doesn't wor
 
 ### Updating
 
-Repeat steps 3 and 4 with the new version. Your locos and settings are stored separately and are kept, but download a
+Install the new version the same way: from your browser with **Erase device** unticked, or by repeating steps 3 and 4. Your locos and settings are stored separately and are kept, but download a
 [backup](#back-up-and-restore) first.
 
 ## Using it
@@ -271,7 +281,7 @@ not your WiFi password. **Restore** puts them back.
 |---|---|
 | Touches land in the wrong place | **Set › Calibrate touch screen** |
 | **Not connected** on the Loco tab | Check the WiFi details, use the Command Station's IP address rather than its name, and check the port is `2560` |
-| No web page, or built-in functions are missing | Repeat [step 4](#4-upload-the-website) |
+| No web page, or built-in functions are missing | Install again from your browser, or repeat [step 4](#4-upload-the-website) |
 | The page says **Editing is off** | Open **Set › Throttle programming** on the throttle |
 | `dcc-ex-cyd.local` doesn't open | Use the numbered address shown on the throttle |
 | The throttle has no WiFi network to join | Turn on **Set › Access point**, then join the network and password shown in **WiFi setup** |

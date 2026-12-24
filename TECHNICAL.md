@@ -476,7 +476,9 @@ Only add a comment when the *why* is non-obvious. Method names and variable name
    `python tools/make_installer.py`, then `python -m http.server -d dist/site` and open `http://localhost:8000` in Chrome.
 2. Set the version in `include/Version.h`: both the numbers and `T3_VERSION_NAME`.
 3. Push a tag of the same name, such as `v0.2.0-alpha.1`. GitHub then builds both boards, and publishes a release and the install
-   page. A name with a `-` in it is marked as a pre-release. This needs **Settings › Pages › Source** set to **GitHub Actions** once.
+   page. A name with a `-` in it is marked as a pre-release. The release's text is
+   `installer/release-notes.md`. This needs two settings once: **Settings › Pages › Source** set to **GitHub Actions**, and a
+   **tag** rule for `v*` under **Settings › Environments › github-pages › Deployment branches and tags**.
 
 Library and platform versions are exact in `platformio.ini`, so a release is built from what was tested.
 

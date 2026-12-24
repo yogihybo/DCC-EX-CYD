@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Install DCC-EX-CYD</title>
+<title>Install DCC-EX-CYD <!--early-->(alpha)<!--/early--></title>
 <script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
 <style>
 :root { color-scheme: light dark; --bg: #f6f7f8; --card: #fff; --line: #ccd3d9; --text: #14181c; --dim: #5b6770; --blue: #2f5f96; --amber: #96601a; }
@@ -12,6 +12,7 @@
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
 main { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
 h1 { margin: 0; font-size: 28px; }
+h1 span { margin-left: 6px; padding: 3px 10px; font-size: 14px; letter-spacing: .06em; vertical-align: 5px; color: var(--bg); background: var(--amber); border-radius: 6px; }
 h2 { margin: 36px 0 10px; font-size: 18px; }
 p { margin: 8px 0; }
 .dim { color: var(--dim); }
@@ -31,9 +32,9 @@ li { margin: 6px 0; }
 </head>
 <body>
 <main>
-<h1>Install DCC-EX-CYD</h1>
+<h1>Install DCC-EX-CYD <!--early--><span>ALPHA</span><!--/early--></h1>
 <p class="dim">Version {{VERSION}}</p>
-<div class="warn"><b>This is an early test version.</b> Keep another way to stop your trains within reach, such as the track power switch.</div>
+<div class="warn"><!--early--><b>This is an alpha: an early version for testing.</b> Expect faults. It hasn't been tested on the 2.8" CYD yet. <!--/early-->Keep another way to stop your trains within reach, such as the track power switch.</div>
 
 <h2>1. Choose your board</h2>
 <fieldset aria-label="Board">

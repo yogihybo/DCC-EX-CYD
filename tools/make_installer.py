@@ -6,6 +6,10 @@
 
 dist/site/   the install page, for GitHub Pages (or a local web server)
 dist/files/  one complete image per board, to write at address 0x0
+dist/release-notes.md  the text of the GitHub release
+
+A version with a "-" in it, such as 0.2.0-alpha.1, is marked as an early one: only then
+is the text between <!--early--> and <!--/early--> kept.
 
 With --tag, stops if the tag doesn't match include/Version.h.
 """
@@ -13,6 +17,7 @@ import argparse, csv, json, os, pathlib, re, shutil, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 REPO = "https://github.com/yogihybo/DCC-EX-CYD"
+PAGE = "https://yogihybo.github.io/DCC-EX-CYD/"
 BOARDS = {"esp32-2432S028R": "2.8-CYD", "ESP32-32E-3_5in-LCD": "3.5"}
 FLASH_SIZE = 0x400000
 
@@ -24,6 +29,14 @@ def version():
     if name.split("-")[0] != number:
         sys.exit(f"Version.h disagrees with itself: {name} and {number}")
     return name
+
+
+def fill(source, name):
+    text = (ROOT / "installer" / source).read_text(encoding="utf8")
+    text = re.sub(r"<!--early-->\n?(.*?)<!--/early-->\n?", r"\1" if "-" in name else "", text, flags=re.S)
+    for key, value in (("VERSION", name), ("REPO", REPO), ("RELEASES", REPO + "/releases"), ("PAGE", PAGE)):
+        text = text.replace("{{" + key + "}}", value)
+    return text
 
 
 def partitions():
@@ -67,16 +80,14 @@ def main():
             shutil.copy(path, out)
         # The settings partition (config) is left out, so updating keeps it
         (site / f"manifest-{env}.json").write_text(json.dumps({
-            "name": "DCC-EX-CYD", "version": name, "new_install_prompt_erase": True,
+            "name": "DCC-EX-CYD" + (" (alpha)" if "alpha" in name else ""), "version": name, "new_install_prompt_erase": True,
             "builds": [{"chipFamily": "ESP32", "parts": [
                 {"path": f"firmware/{env}/{path.name}", "offset": offset} for offset, path, _ in parts]}],
         }, indent=2))
         (files / f"DCC-EX-CYD-{name}-{short}.bin").write_bytes(image)
 
-    page = (ROOT / "installer/index.html").read_text(encoding="utf8")
-    for key, value in (("VERSION", name), ("REPO", REPO), ("RELEASES", REPO + "/releases")):
-        page = page.replace("{{" + key + "}}", value)
-    (site / "index.html").write_text(page, encoding="utf8")
+    (site / "index.html").write_text(fill("index.html", name), encoding="utf8")
+    (dist / "release-notes.md").write_text(fill("release-notes.md", name), encoding="utf8")
     shutil.copy(ROOT / "docs/img/screen_loco_cyd.webp", site / "cyd.webp")
     shutil.copy(ROOT / "docs/img/screen_loco.webp", site / "big.webp")
     print(f"Made dist/ for {name}")
