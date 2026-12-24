@@ -278,6 +278,8 @@ Turnouts by DCC accessory address, 1–2044. Throw and Close call `activateLinea
 
 The tab itself lists the Command Station's turnouts by name, and **By address** opens as a screen. The list is fetched once per connection; after that broadcasts keep it current. `fetchStep()` also works around the protocol library misreading the reply for a hidden turnout (`<jT id X>`). All the turnouts are one button matrix, to save memory.
 
+**Routes** are fetched when first opened, with `J A` sent directly rather than through `getLists()`, which would wait for the turnouts. Automations are handed the Loco tab's address with `handOffLoco()`. **Stop scripts** sends `</ PAUSE>`, which also emergency-stops every loco; `</ RESUME>` restores the scripted locos' speeds.
+
 #### `PowerUI.h / .cpp`
 Main and programming track power, and joining them. The state changes as soon as a button is pressed, because the Command Station doesn't always reply, and is corrected by `onPowerUpdate()` and `onIndividualPowerUpdate()`. Unjoining calls `powerOff()`.
 

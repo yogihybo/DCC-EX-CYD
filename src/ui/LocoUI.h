@@ -145,6 +145,7 @@ class LocoUI : public UIView {
     void stopLoco();   // emergency-stops the current loco or consist
     void stopAll();    // emergency-stops every train
     void selectLoco(uint16_t address);
+    uint16_t address() const { return _loco.address; } // 0 if none is selected
 
     void nudgeSpeed(int delta);
     void onLocoUpdate(Loco* loco);

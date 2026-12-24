@@ -31,6 +31,21 @@ class AccessoriesUI : public UIView {
     bool _listReady = false;
     bool _loading = false;
 
+    // Routes and automations, fetched when first looked at
+    bool _showRoutes = false;          // which list the tab shows
+    lv_obj_t* _viewBtn[2];             // Turnouts, Routes
+    lv_obj_t* _footer;                 // Stop scripts, Resume
+    std::vector<const char*> _map2;
+    lv_timer_t* _routeFetch = nullptr;
+    lv_timer_t* _started = nullptr;    // clears the highlight of a route just started
+    int  _routeNamed = -1;
+    int  _routeWaits = 0;
+    bool _routesReady = false;
+    int  _runId = 0;                   // automation being asked about
+    uint16_t _runLoco = 0;
+    size_t _routeCount = 0;            // in _ids, before the automations
+    lv_obj_t* _startedMatrix = nullptr;
+
     int      _lastState;       // -1 = unknown, 0 = closed, 1 = thrown
     uint16_t _lastAddr;
     uint16_t _pendingQueryAddr; // address whose state is shown
@@ -47,6 +62,15 @@ class AccessoriesUI : public UIView {
     void endFetch(bool ready);
     void showList();
     void showTurnout(int id, bool thrown);
+    void setView(bool routes);
+    void clearList();
+    void addReload();
+    lv_obj_t* addMatrix(std::vector<const char*>& map, size_t first, size_t count, int columns, int height);
+    void fetchRoutes();
+    void routeStep();
+    void endRoutes(bool ready);
+    void showRouteList();
+    void tapRoute(lv_obj_t* matrix, size_t first);
     void selectAddress(uint16_t addr);
     void addRecent(uint16_t addr);
     void rebuildRecents();

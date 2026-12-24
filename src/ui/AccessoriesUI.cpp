@@ -1,7 +1,9 @@
 #include "AccessoriesUI.h"
+#include "LocoUI.h"
 
 extern volatile bool csIsConnected;
 extern std::unique_ptr<AccessoriesUI> accUI;
+extern std::unique_ptr<LocoUI> locoUI;
 
 AccessoriesUI::AccessoriesUI(DCCEXProtocol& dccex, lv_obj_t* parent)
     : _dccex(dccex), _lastState(-1), _lastAddr(0), _pendingQueryAddr(0), _recentCount(0) {
@@ -18,9 +20,16 @@ AccessoriesUI::AccessoriesUI(DCCEXProtocol& dccex, lv_obj_t* parent)
 
     lv_obj_t* head = make_btn_row(_container, SCREEN_HEAD);
     lv_obj_set_flex_align(head, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_t* title = lv_label_create(head);
-    lv_label_set_text(title, "Turnouts");
-    lv_obj_set_flex_grow(title, 1);
+    static const char* const VIEWS[] = { "Turnouts", "Routes" };
+    for (int i = 0; i < 2; i++) {
+        _viewBtn[i] = make_ui_btn(head, VIEWS[i], &lv_font_montserrat_12);
+        lv_obj_set_flex_grow(_viewBtn[i], 1);
+        lv_obj_set_height(_viewBtn[i], LV_PCT(100));
+        lv_obj_add_event_cb(_viewBtn[i], [](lv_event_t* e) {
+            AccessoriesUI* ui = (AccessoriesUI*)lv_event_get_user_data(e);
+            ui->setView(lv_event_get_current_target(e) == ui->_viewBtn[1]);
+        }, LV_EVENT_CLICKED, this);
+    }
     lv_obj_t* by = make_ui_btn(head, "By address", &lv_font_montserrat_12);
     lv_obj_set_size(by, SCREEN_ACTION_W + 26, LV_PCT(100));
     lv_obj_add_event_cb(by, [](lv_event_t* e) { ((AccessoriesUI*)lv_event_get_user_data(e))->openAddress(); },
@@ -35,6 +44,27 @@ AccessoriesUI::AccessoriesUI(DCCEXProtocol& dccex, lv_obj_t* parent)
     lv_obj_set_flex_flow(_list, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_scroll_dir(_list, LV_DIR_VER);
 
+    // Outside the list, so they are always in reach
+    _footer = make_btn_row(_container, SCREEN_ROW);
+    lv_obj_t* stop = make_ui_btn(_footer, "Stop scripts", nullptr);
+    set_btn_tone(stop, TC_DANGER_TEXT);
+    lv_obj_add_event_cb(stop, [](lv_event_t* e) {
+        ((AccessoriesUI*)lv_event_get_user_data(e))->_dccex.pauseRoutes();
+        Popup p = make_popup("Scripts paused", "Every train has been stopped too. Use Resume to carry on.");
+        popup_button(p, "OK", TC_TEXT_PRIMARY, nullptr, nullptr);
+    }, LV_EVENT_CLICKED, this);
+    lv_obj_t* resume = make_ui_btn(_footer, "Resume", nullptr);
+    lv_obj_add_event_cb(resume, [](lv_event_t*) {
+        Popup p = make_popup("Resume scripts?", "The trains they were driving will move off again.");
+        popup_button(p, "Cancel", TC_TEXT_PRIMARY, nullptr, nullptr);
+        popup_button(p, "Resume", TC_ACCENT, [](lv_event_t*) { if (accUI) accUI->_dccex.resumeRoutes(); }, nullptr);
+    }, LV_EVENT_CLICKED, nullptr);
+    for (lv_obj_t* b : { stop, resume }) {
+        lv_obj_set_flex_grow(b, 1);
+        lv_obj_set_height(b, LV_PCT(100));
+    }
+
+    setView(false);
     fetchList();
 }
 
@@ -122,6 +152,8 @@ void AccessoriesUI::openAddress() {
 
 AccessoriesUI::~AccessoriesUI() {
     if (_fetch) lv_timer_delete(_fetch);
+    if (_routeFetch) lv_timer_delete(_routeFetch);
+    if (_started) lv_timer_delete(_started);
     close_screen(_keypad);
     close_screen(_address.root);
     if (_container) lv_obj_del(_container);
@@ -221,7 +253,11 @@ void AccessoriesUI::setConnected(bool) {
     if (_fetch) lv_timer_delete(_fetch);
     _fetch = nullptr;
     _listReady = false; // turnouts may have moved while we were away
+    if (_routeFetch) lv_timer_delete(_routeFetch);
+    _routeFetch = nullptr;
+    _routesReady = false;
     fetchList();
+    if (_showRoutes) fetchRoutes();
 }
 
 // Gets the list once per connection. After that the library keeps it up to date.
@@ -298,19 +334,64 @@ void AccessoriesUI::endFetch(bool ready) {
     }
 }
 
-void AccessoriesUI::showList() {
+void AccessoriesUI::setView(bool routes) {
+    _showRoutes = routes;
+    set_btn_tone(_viewBtn[routes], TC_ACCENT);
+    set_btn_color(_viewBtn[!routes], tc(TC_SURFACE_RAISED), tc(TC_TEXT_PRIMARY));
+    lv_obj_scroll_to_y(_list, 0, LV_ANIM_OFF);
+    if (routes) fetchRoutes();
+    else        showList();
+}
+
+void AccessoriesUI::clearList() {
+    if (_started) lv_timer_delete(_started);
+    _started = nullptr;
     _matrix = nullptr;
     lv_obj_clean(_list); // before the texts it uses are replaced
     _ids.clear();
     _texts.clear();
     _map.clear();
-    auto addReload = [this]() {
-        make_wide_btn(_list, "Reload list", [](lv_event_t* e) {
-            AccessoriesUI* ui = (AccessoriesUI*)lv_event_get_user_data(e);
-            // Later: reloading deletes this button
-            lv_async_call([](void* p) { if (accUI.get() == p) accUI->reload(); }, ui);
-        }, this);
-    };
+    _map2.clear();
+    if (_showRoutes && csIsConnected) lv_obj_clear_flag(_footer, LV_OBJ_FLAG_HIDDEN);
+    else                              lv_obj_add_flag(_footer, LV_OBJ_FLAG_HIDDEN);
+}
+
+void AccessoriesUI::addReload() {
+    make_wide_btn(_list, "Reload list", [](lv_event_t* e) {
+        AccessoriesUI* ui = (AccessoriesUI*)lv_event_get_user_data(e);
+        // Later: reloading deletes this button
+        lv_async_call([](void* p) { if (accUI.get() == p) accUI->reload(); }, ui);
+    }, this);
+}
+
+// Buttons for some of _texts. One widget for them all, to save memory.
+lv_obj_t* AccessoriesUI::addMatrix(std::vector<const char*>& map, size_t first, size_t count, int columns, int height) {
+    const int rows = (count + columns - 1) / columns;
+    for (int i = 0; i < rows * columns; i++) {
+        if (i && i % columns == 0) map.push_back("\n");
+        map.push_back(i < (int)count ? _texts[first + i].c_str() : " ");
+    }
+    map.push_back("");
+
+    lv_obj_t* m = lv_buttonmatrix_create(_list);
+    lv_obj_set_size(m, LV_PCT(100), rows * height + (rows - 1) * SCREEN_GAP);
+    lv_obj_set_style_bg_opa(m, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(m, 0, 0);
+    lv_obj_set_style_pad_all(m, 0, 0);
+    lv_obj_set_style_pad_gap(m, SCREEN_GAP, 0);
+    style_key_matrix(m, TC_SURFACE_RAISED);
+    lv_obj_set_style_text_align(m, LV_TEXT_ALIGN_CENTER, LV_PART_ITEMS);
+    lv_obj_set_style_text_font(m, ui_font_default(), LV_PART_ITEMS);
+    lv_buttonmatrix_set_map(m, map.data());
+    // On release, so that scrolling the list can't work one
+    lv_buttonmatrix_set_button_ctrl_all(m, (lv_buttonmatrix_ctrl_t)(LV_BUTTONMATRIX_CTRL_CLICK_TRIG | LV_BUTTONMATRIX_CTRL_NO_REPEAT));
+    for (int i = count; i < rows * columns; i++) lv_buttonmatrix_set_button_ctrl(m, i, LV_BUTTONMATRIX_CTRL_HIDDEN);
+    return m;
+}
+
+void AccessoriesUI::showList() {
+    if (_showRoutes) { showRouteList(); return; }
+    clearList();
     if (!_listReady) {
         make_note(_list, !csIsConnected ? "Not connected to the Command Station."
                         : _loading ? "Getting the list..."
@@ -333,31 +414,11 @@ void AccessoriesUI::showList() {
         return;
     }
 
-    const int count = _ids.size(), rows = (count + 1) / 2;
-    for (int i = 0; i < rows * 2; i++) {
-        if (i && i % 2 == 0) _map.push_back("\n");
-        _map.push_back(i < count ? _texts[i].c_str() : " ");
-    }
-    _map.push_back("");
-
+    _matrix = addMatrix(_map, 0, _ids.size(), 2, SCREEN_ROW + 10);
     const lv_style_selector_t ON = (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_CHECKED;
-    const int height = SCREEN_ROW + 10;
-    _matrix = lv_buttonmatrix_create(_list);
-    lv_obj_set_size(_matrix, LV_PCT(100), rows * height + (rows - 1) * SCREEN_GAP);
-    lv_obj_set_style_bg_opa(_matrix, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_border_width(_matrix, 0, 0);
-    lv_obj_set_style_pad_all(_matrix, 0, 0);
-    lv_obj_set_style_pad_gap(_matrix, SCREEN_GAP, 0);
-    style_key_matrix(_matrix, TC_SURFACE_RAISED);
     lv_obj_set_style_bg_color(_matrix, tc_tint(TC_WARN), ON);
     lv_obj_set_style_border_color(_matrix, tc(TC_WARN), ON);
     lv_obj_set_style_text_color(_matrix, tc(TC_WARN), ON);
-    lv_obj_set_style_text_align(_matrix, LV_TEXT_ALIGN_CENTER, LV_PART_ITEMS);
-    lv_obj_set_style_text_font(_matrix, ui_font_default(), LV_PART_ITEMS);
-    lv_buttonmatrix_set_map(_matrix, _map.data());
-    // On release, so that scrolling the list can't move a turnout
-    lv_buttonmatrix_set_button_ctrl_all(_matrix, (lv_buttonmatrix_ctrl_t)(LV_BUTTONMATRIX_CTRL_CLICK_TRIG | LV_BUTTONMATRIX_CTRL_NO_REPEAT));
-    if (count % 2) lv_buttonmatrix_set_button_ctrl(_matrix, count, LV_BUTTONMATRIX_CTRL_HIDDEN);
     for (Turnout* t = Turnout::getFirst(); t; t = t->getNext()) showTurnout(t->getId(), t->getThrown());
 
     lv_obj_add_event_cb(_matrix, [](lv_event_t* e) {
@@ -376,6 +437,11 @@ void AccessoriesUI::showList() {
 }
 
 void AccessoriesUI::reload() {
+    if (_showRoutes) {
+        _routesReady = false;
+        fetchRoutes();
+        return;
+    }
     if (_fetch) return;
     _listReady = false;
     fetchList();
@@ -393,6 +459,143 @@ void AccessoriesUI::showTurnout(int id, bool thrown) {
         else        lv_buttonmatrix_clear_button_ctrl(_matrix, i, LV_BUTTONMATRIX_CTRL_CHECKED);
         lv_obj_invalidate(_matrix);
     }
+}
+
+// ── Routes and automations ───────────────────────────────────────────────────
+
+static Route* unnamedRoute() {
+    for (Route* r = Route::getFirst(); r; r = r->getNext())
+        if (!r->getName()) return r;
+    return nullptr;
+}
+
+void AccessoriesUI::fetchRoutes() {
+    if (_routeFetch) return;
+    if (_routesReady || !csIsConnected) { showList(); return; }
+    _dccex.refreshRouteList(); // only clears it
+    // Not getLists(), which would wait for the turnouts first
+    _dccex.sendCommand("J A");
+    _routeNamed = -1;
+    _routeWaits = 0;
+    _routeFetch = lv_timer_create([](lv_timer_t* t) { ((AccessoriesUI*)lv_timer_get_user_data(t))->routeStep(); }, 50, this);
+    showList();
+}
+
+void AccessoriesUI::routeStep() {
+    if (!Route::getFirst()) {
+        if (_dccex.receivedRouteList()) endRoutes(true); // there are none
+        else if (++_routeWaits > 60) endRoutes(false);   // 3 s with no reply
+        return;
+    }
+    Route* next = unnamedRoute();
+    if (!next) { endRoutes(true); return; }
+
+    int named = 0;
+    for (Route* r = Route::getFirst(); r; r = r->getNext()) if (r->getName()) named++;
+    if (named != _routeNamed) {
+        _routeNamed = named;
+        _routeWaits = 0;
+    } else if (++_routeWaits > 20) {
+        // A second without a reply: show it by number, and carry on
+        _routeWaits = 0;
+        next->setName("");
+        next = unnamedRoute();
+        if (!next) return;
+        char cmd[16];
+        snprintf(cmd, sizeof(cmd), "J A %d", next->getId());
+        _dccex.sendCommand(cmd);
+    }
+}
+
+void AccessoriesUI::endRoutes(bool ready) {
+    lv_timer_delete(_routeFetch);
+    _routeFetch = nullptr;
+    _routesReady = ready;
+    showList();
+}
+
+void AccessoriesUI::showRouteList() {
+    clearList();
+    if (!_routesReady) {
+        make_note(_list, !csIsConnected ? "Not connected to the Command Station."
+                         : _routeFetch ? "Getting the list..."
+                         : "The Command Station didn't send its list.");
+        if (csIsConnected && !_routeFetch) addReload();
+        return;
+    }
+
+    size_t routes = 0;
+    for (bool automations : { false, true }) {
+        for (Route* r = Route::getFirst(); r; r = r->getNext()) {
+            if ((r->getType() == RouteTypeAutomation) != automations) continue;
+            String name = r->getName() ? r->getName() : "";
+            if (name.isEmpty()) name = "Route " + String(r->getId());
+            _ids.push_back(r->getId());
+            _texts.push_back(fit_text(name, ui_font_default(), TFT_WIDTH - 2 * SCREEN_MARGIN - 16));
+        }
+        if (!automations) routes = _ids.size();
+    }
+    _routeCount = routes;
+    if (_ids.empty()) {
+        make_note(_list, "The Command Station has no routes. They are set up in its EX-RAIL file, myAutomation.h.");
+        addReload();
+        return;
+    }
+    if (routes) {
+        make_heading(_list, "Routes");
+        lv_obj_add_event_cb(addMatrix(_map, 0, routes, 1, SCREEN_ROW), [](lv_event_t* e) {
+            ((AccessoriesUI*)lv_event_get_user_data(e))->tapRoute((lv_obj_t*)lv_event_get_current_target(e), 0);
+        }, LV_EVENT_VALUE_CHANGED, this);
+    }
+    if (routes < _ids.size()) {
+        make_heading(_list, "Automations: these drive a loco");
+        lv_obj_add_event_cb(addMatrix(_map2, routes, _ids.size() - routes, 1, SCREEN_ROW), [](lv_event_t* e) {
+            AccessoriesUI* ui = (AccessoriesUI*)lv_event_get_user_data(e);
+            ui->tapRoute((lv_obj_t*)lv_event_get_current_target(e), ui->_routeCount);
+        }, LV_EVENT_VALUE_CHANGED, this);
+    }
+    addReload();
+}
+
+void AccessoriesUI::tapRoute(lv_obj_t* matrix, size_t first) {
+    // Letting go at the end of a scroll also counts as a click here
+    if (lv_indev_get_scroll_obj(lv_indev_active())) return;
+    const uint32_t button = lv_buttonmatrix_get_selected_button(matrix);
+    if (first + button >= _ids.size()) return;
+    Route* r = Route::getById(_ids[first + button]);
+    if (!r) return;
+    const String& name = _texts[first + button];
+
+    if (r->getType() == RouteTypeAutomation) {
+        const uint16_t loco = locoUI ? locoUI->address() : 0;
+        if (loco == 0) {
+            Popup p = make_popup("Pick a loco first", (name + " drives a loco by itself. Select one on the Loco tab, then come back.").c_str());
+            popup_button(p, "OK", TC_TEXT_PRIMARY, nullptr, nullptr);
+            return;
+        }
+        _runId = r->getId();
+        _runLoco = loco;
+        const String title = "Run with loco " + String(loco) + "?";
+        Popup p = make_popup(title.c_str(), (name + " will drive it by itself. To end that, use Stop scripts: STOP only stops the loco until the script moves it again.").c_str());
+        popup_button(p, "Cancel", TC_TEXT_PRIMARY, nullptr, nullptr);
+        popup_button(p, "Run", TC_ACCENT, [](lv_event_t*) {
+            if (accUI) accUI->_dccex.handOffLoco(accUI->_runLoco, accUI->_runId);
+        }, nullptr);
+        return;
+    }
+
+    _dccex.startRoute(r->getId());
+    // Lit for a moment, to show that it was sent
+    if (_started) lv_timer_delete(_started);
+    lv_buttonmatrix_clear_button_ctrl_all(matrix, LV_BUTTONMATRIX_CTRL_CHECKED);
+    lv_buttonmatrix_set_button_ctrl(matrix, button, LV_BUTTONMATRIX_CTRL_CHECKED);
+    _startedMatrix = matrix;
+    _started = lv_timer_create([](lv_timer_t* t) {
+        AccessoriesUI* ui = (AccessoriesUI*)lv_timer_get_user_data(t);
+        lv_buttonmatrix_clear_button_ctrl_all(ui->_startedMatrix, LV_BUTTONMATRIX_CTRL_CHECKED);
+        lv_timer_delete(t);
+        ui->_started = nullptr;
+    }, 1500, this);
 }
 
 // ── By address ───────────────────────────────────────────────────────────────

@@ -52,6 +52,7 @@ It began as a fork of [EX-T3-WiFi](https://github.com/DCC-EX/EX-T3-WiFi) and run
   </p>
 - **Consists:** run 2 to 8 locos as one, each facing either way. Build them on the throttle or in the web editor.
 - **Turnouts:** tap them by name from your Command Station's list, or throw and close by DCC address.
+- **Routes and automations:** start the ones in your Command Station's EX-RAIL file, and stop or resume them all.
 - **Track power:** main and programming tracks, separately or together, and joining the two.
 - **Loco programming:** read a loco, change its address, speed and options by name, and write only what changed. Single CVs too.
 - **Web editor:** set up locos, functions, groups and consists from a phone or computer, and back everything up to one file.
@@ -200,6 +201,11 @@ one. The dial, direction buttons and STOP then control all of its locos together
 
 - **Acc:** lists the turnouts set up in your Command Station by name. Tap one to throw or close it; thrown ones are amber.
   **Reload list** is at the bottom.
+- **Acc › Routes:** tap a route to start it. An automation drives a loco by itself: select the loco on the Loco tab first, then tap
+  the automation and confirm.
+  - **Stop scripts** pauses every route and automation, and also stops **every** train, including ones you're driving.
+  - **Resume** carries on from there. Trains the scripts were driving move off again, so it asks first.
+  - STOP on the Loco tab stops the loco but not the script, which may move it again.
 - **Acc › By address:** enter a turnout's address (1 to 2044), then **Throw** or **Close**. Its current state is shown if that
   number is also a turnout ID in your Command Station.
 - **Pwr:** switch the main and programming tracks. **Join tracks** connects the two so you can drive from the programming track;
