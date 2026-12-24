@@ -141,7 +141,6 @@ Common conflicts to look for before finalising pin assignments:
 | Backlight (BL) | varies | Rotary encoder DT if both assigned the same GPIO |
 | Touch IRQ | IO36 | Input-only on ESP32 — cannot drive output |
 | Touch CS | IO33 | Must be high before SPI begins |
-| SD card CS | IO5 | Hardcoded in `main.cpp` `SD.begin()` call |
 
 If the backlight pin clashes with the encoder, reassign the encoder pin in
 `-DENCODER_DT_PIN` (or whichever pin conflicts).

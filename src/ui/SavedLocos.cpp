@@ -31,7 +31,7 @@ static bool store(const JsonDocument& doc, const String& path) {
     const size_t written = serializeJson(doc, file);
     file.close();
     if (written != expected) { fs.remove(TEMP); return false; }
-    if (fs.exists(path)) fs.remove(path); // SD cards won't rename over a file
+    if (fs.exists(path)) fs.remove(path);
     return fs.rename(TEMP, path);
 }
 

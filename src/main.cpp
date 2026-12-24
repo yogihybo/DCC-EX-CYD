@@ -1,5 +1,4 @@
 #include <Arduino.h>
-#include <SD.h>
 #include <SPI.h>
 #include <FileSystems.h>
 #include <LVGL_CYD.h>
@@ -27,7 +26,6 @@
 #include "utils/KnobButton.h"
 #include "Splash.h"
 #include "ProgramUI.h"
-#include <StreamUtils.h>
 #include <memory>
 
 // Touch and encoder pins are defined per-board in platformio.ini build_flags:
@@ -229,13 +227,8 @@ void build_ui_objects() {
 static void checkKnobButton() {
   static KnobButton button;
   static bool pinReady = false;
-  bool usable = Settings.knobButton && locoUI;
-#ifdef ST7796_DRIVER
-  usable = usable && SD.cardType() == CARD_NONE; // the pin is also the SD card's data line
-#endif
-  if (!usable) { button.reset(); return; }
+  if (!Settings.knobButton || !locoUI) { button.reset(); return; }
 
-  // Only claimed once in use: on the 3.5" this would cut off an SD card
   if (!pinReady) {
     pinMode(ENCODER_BTN_PIN, ENCODER_BTN_PIN >= 34 ? INPUT : INPUT_PULLUP); // 34-39 have no pull-ups
     pinReady = true;
@@ -354,32 +347,6 @@ void setup() {
 
   lv_indev_t * indev = lv_indev_get_next(NULL);
   if (indev) lv_indev_set_read_cb(indev, touch_read);
-
-  // Only mount the SD FAT driver when the saved storageMode requires it.
-  // On first boot (no settings.json) we must also init so Settings::init()
-  // can detect whether a card is present to choose the default mode.
-  {
-    bool needSD = !ConfigFS.exists("/settings.json");
-    if (!needSD) {
-      File f = ConfigFS.open("/settings.json");
-      if (f) {
-        StaticJsonDocument<16> filter;
-        filter["storageMode"] = true;
-        StaticJsonDocument<32> peek;
-        ReadBufferingStream buffered(f, 64);
-        deserializeJson(peek, buffered, DeserializationOption::Filter(filter));
-        f.close();
-        needSD = (peek["storageMode"] | 0) == SettingsClass::StorageMode::SD_CARD;
-      }
-    }
-    if (needSD) {
-      SPI.begin(18, 19, 23, 5);
-      SD.begin(5, SPI, 4000000, "/sd", 3, true);
-      Serial.printf("[Boot] After SD.begin: %u bytes free\n", ESP.getFreeHeap());
-    } else {
-      Serial.printf("[Boot] SD skipped (LittleFS mode): %u bytes free\n", ESP.getFreeHeap());
-    }
-  }
 
   lv_port_fs_init();
 

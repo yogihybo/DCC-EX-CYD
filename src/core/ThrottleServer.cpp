@@ -2,7 +2,6 @@
 #include <AsyncTCP.h>
 #include <AsyncJson.h>
 #include <FileSystems.h>
-#include <SD.h>
 #include <WiFi.h>
 #include <ArduinoJson.h>
 #include <StreamUtils.h>
@@ -147,7 +146,7 @@ private:
         if (!fs.exists(dir)) fs.mkdir(dir);
       }
       if (fs.rename(UPLOAD_PATH, path)) return true;
-      // FAT (SD card) can't rename over an existing file
+      // In case it can't rename over an existing file
       if (fs.exists(path) && fs.remove(path) && fs.rename(UPLOAD_PATH, path)) return true;
     }
     fs.remove(UPLOAD_PATH);
@@ -255,7 +254,7 @@ static void sendPage(AsyncWebServerRequest* request) {
 void ThrottleServer::begin() {
   // Force browser to use sequential connections instead of parallel ones.
   // Without this, 4+ simultaneous large file downloads exhaust the lwIP
-  // TCP buffer heap (especially when the SD card is mounted), causing a deadlock.
+  // TCP buffer heap, causing a deadlock.
   DefaultHeaders::Instance().addHeader("Connection", "close");
 
   // Polled by the pages. 403 = editing is off, otherwise "1" or "0" for whether
@@ -279,7 +278,6 @@ void ThrottleServer::begin() {
     cs["has_password"] = Settings.CS.password().length() > 0;
     cs["server"] = Settings.CS.server();
     cs["port"] = Settings.CS.port();
-    cs["sd"] = &Settings.getFS() == (fs::FS*)&SD;
 
     String version("v");
     version += T3_VERSION_MAJOR; version += "."; version += T3_VERSION_MINOR; version += "."; version += T3_VERSION_PATCH;

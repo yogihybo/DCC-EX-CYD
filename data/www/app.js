@@ -189,7 +189,7 @@ const lists = {
       <button class="primary" ${s.busy ? 'disabled' : ''}>${s.busy ? 'Saving…' : 'Save and reconnect'}</button></form>
       <div><h2>Backup</h2><div class="two"><button data-a="backup" ${restoring ? 'disabled' : ''}>Download</button><button data-a="restore" ${restoring ? 'disabled' : ''}>Restore</button></div>
         <p class="hint" style="margin-top:6px" id="progress">${restoring || 'Locos, function sets, groups and consists. Not your WiFi password.'}</p></div>
-      <div class="box">${[['Saved on', c.sd ? 'SD card' : 'Internal memory'], ['Free memory', `${c.free_ram} KB`], ['Address', c.ip], ['Version', c.version]]
+      <div class="box">${[['Free memory', `${c.free_ram} KB`], ['Address', c.ip], ['Version', c.version]]
         .map(([k, v]) => `<div class="row slim"><span class="grow">${k}</span>${esc(v)}</div>`).join('')}</div>`;
   },
 };

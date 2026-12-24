@@ -26,7 +26,6 @@ class AboutUI : public UIView {
 
     lv_obj_t* _memLbl = nullptr;
     lv_obj_t* _wifiStat = nullptr;
-    lv_obj_t* _sdStat = nullptr;
     lv_timer_t* _updateTimer = nullptr;
 
     static void update_timer_cb(lv_timer_t* timer);

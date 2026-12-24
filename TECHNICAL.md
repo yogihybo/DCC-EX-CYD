@@ -32,7 +32,7 @@ A DCC-EX WiFi throttle running on two ESP32 touchscreen boards, the 2.8" CYD and
 | MCU | ESP32, no PSRAM | ESP32, no PSRAM |
 | Display | ILI9341 / ST7789, 240×320 | ST7796, 320×480 |
 | Touch | XPT2046, bit-banged SPI | XPT2046 on the display's SPI bus |
-| Storage | LittleFS (two partitions) + SD card | LittleFS (two partitions) + SD card |
+| Storage | LittleFS (two partitions) | LittleFS (two partitions) |
 | Encoder (CLK / DT / BTN) | GPIO 22 / 27 / 35 | GPIO 32 / 25 / 23 |
 | Backlight | GPIO 21 | GPIO 27 |
 
@@ -61,7 +61,7 @@ DCC-EX-CYD/
 │   │   └── XPT2046_Bitbang.* # Bit-bang SPI driver for the touch controller
 │   ├── ui/                 # LVGL screen classes (one per app tab)
 │   │   ├── LVGL_Layouts.*  # Root layout: header bar, tabview, mutex
-│   │   ├── lv_port_fs.*    # LVGL filesystem driver (maps to SD card)
+│   │   ├── lv_port_fs.*    # LVGL filesystem driver (`S:` = config, `W:` = website)
 │   │   ├── LocoUI.*        # Throttle tab: speed arc, direction, fn buttons
 │   │   ├── AccessoriesUI.* # Accessories tab: turnout/output control
 │   │   ├── PowerUI.*       # Power tab: MAIN / PROG track power
@@ -85,7 +85,6 @@ DCC-EX-CYD/
 │   │   ├── convert_a8.py   # Convert BMP to LVGL A8 alpha image
 │   │   └── invert_bytes.py # Byte-inversion utility for bitmap data
 │   └── utils/
-│       ├── Screenshot.*    # LVGL screenshot → BMP (debug utility)
 │       └── TeeStream.h     # Stream that forwards to two sinks + callback
 ├── lib/                    # (empty — no local libraries)
 ├── data/
@@ -94,7 +93,7 @@ DCC-EX-CYD/
 │   ├── header/             # BMP icons shown in the LVGL header bar
 │   └── www/                # Web UI source (served from WebsiteFS / LittleFS)
 ├── data.gz/                # Auto-generated: gzip-compressed copy of data/ (flashed)
-├── sd/
+├── sd/                     # Sample data for the web editor emulator (ignored by git)
 │   ├── locos/1.json        # Example per-loco config file
 │   ├── consists/1.json     # Example consist config file
 │   └── groups.json         # Loco group definitions
@@ -216,7 +215,7 @@ Casting the object to `uint16_t` returns the currently active loco address.
 #### `ThrottleServer.h / .cpp`
 An `AsyncWebServer` on port 80. Two handlers are registered:
 
-1. **`ThrottleAPIHandler`** — handles the [HTTP API](#http-api). Paths are checked strictly; files are read from / written to `ConfigFS` or SD card depending on `Settings.storageMode`.
+1. **`ThrottleAPIHandler`** — handles the [HTTP API](#http-api). Paths are checked strictly; files are read from and written to `ConfigFS`.
 2. **`WebLoggerHandler`** — logs every incoming request to serial (debug only; always returns `canHandle = false` so it never intercepts).
 
 Static files in `WebsiteFS` are served with gzip encoding (the `.gz` files are stored directly and the `Content-Encoding: gzip` header is set automatically).
@@ -284,7 +283,7 @@ The tab itself lists the Command Station's turnouts by name, and **By address** 
 Main and programming track power, and joining them. The state changes as soon as a button is pressed, because the Command Station doesn't always reply, and is corrected by `onPowerUpdate()` and `onIndividualPowerUpdate()`. Unjoining calls `powerOff()`.
 
 #### `SettingsUI.h / .cpp`
-The Set tab: Programming, Throttle, Storage, Connections and About. **Throttle programming** fires `THROTTLE_PROGRAM_ENTER` / `THROTTLE_PROGRAM_EXIT`, and `main.cpp` deletes and rebuilds the main tabs to free memory for the web server. Owns the `ProgramUI`; `getProgramUI()` lets `AppDelegate` pass on CV results.
+The Set tab: Programming, Throttle, Connections and About. **Throttle programming** fires `THROTTLE_PROGRAM_ENTER` / `THROTTLE_PROGRAM_EXIT`, and `main.cpp` deletes and rebuilds the main tabs to free memory for the web server. Owns the `ProgramUI`; `getProgramUI()` lets `AppDelegate` pass on CV results.
 
 #### `ProgramUI.h / .cpp`
 Reads a loco on the programming track, shows its settings by name, writes only what changed and reads it back. Also single CVs, decoder reset and ACK tuning.
@@ -310,10 +309,10 @@ WiFi and Command Station details, plus the access point's name and password. A s
 Lists, edits, saves and drives consists. Opened from the loco menu; it deletes itself on Back or Drive.
 
 #### `AboutUI.h / .cpp`
-Version, free memory, connection, SD card and Command Station details.
+Version, free memory, connection and Command Station details.
 
 #### `lv_port_fs.h / .cpp`
-Registers an LVGL filesystem driver backed by the SD card so LVGL image sources starting with `S:` are resolved from SD.
+Registers LVGL filesystem drivers, so image sources starting with `S:` come from the `config` partition and `W:` from the website partition.
 
 ---
 
@@ -390,7 +389,7 @@ Uploads are written to `/upload.tmp` and renamed into place, so a failed save le
 
 ### Data Files
 
-The throttle keeps these in the `config` partition, or on the SD card if **Storage location** is set to it. The website partition holds only read-only files.
+The throttle keeps these in the `config` partition (256 KB, roughly 50 locos). There's no SD card support: its buffers took too much memory. The website partition holds only read-only files.
 
 #### `data/default.json`
 Fallback functions (F0–F7, no icons), used when a loco's own can't be read.
@@ -477,8 +476,7 @@ setup()
   ├─ Mount ConfigFS + WebsiteFS (LittleFS)
   ├─ LVGL_CYD::begin() — display driver init
   ├─ XPT2046_Bitbang::begin() — touch init
-  ├─ SD.begin() — SD card init
-  ├─ lv_port_fs_init() — register SD as LVGL filesystem
+  ├─ lv_port_fs_init() — register LVGL filesystem drivers
   ├─ Settings.load() — read settings.json
   ├─ apply_theme() + event listeners
   ├─ Splash screen (`make_splash()`, shown for 1 s)
@@ -525,7 +523,7 @@ loop() — each iteration
 Browser PUT /locos/1.json  (JSON body)
   └─ ThrottleAPIHandler
        ├─ Throttle programming closed? → 403
-       ├─ Stream request body → /upload.tmp (ConfigFS or SD)
+       ├─ Stream request body → /upload.tmp (ConfigFS)
        ├─ Stored completely? → rename over the old file
        └─ 204, or 507 if it didn't fit
 

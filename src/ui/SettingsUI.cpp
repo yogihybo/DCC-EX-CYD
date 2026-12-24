@@ -3,8 +3,6 @@
 #include "WiFiUI.h"
 #include "AboutUI.h"
 #include "ProgramUI.h"
-#include "../utils/Screenshot.h"
-#include <SD.h>
 
 // Static flag – readable by ThrottleServer to gate web access
 bool SettingsUI::throttleProgrammingActive = false;
@@ -67,8 +65,6 @@ SettingsUI::SettingsUI(DCCEXProtocol& dccex, lv_obj_t* parent) : _dccex(dccex), 
 
   const lv_color_t VAL_BG = tc(TC_BADGE_BG);
   const lv_color_t VAL_FG = tc(TC_BADGE_FG);
-  const lv_color_t ERR_BG = tc(TC_DANGER_BG);
-  const lv_color_t ERR_FG = tc(TC_DANGER_TEXT);
   static const char* rotLabels[] = { "USB Down", "USB Up" };
   static const char* accelLabels[] = { "Off", "Slow", "Med", "Fast" };
 
@@ -133,19 +129,6 @@ SettingsUI::SettingsUI(DCCEXProtocol& dccex, lv_obj_t* parent) : _dccex(dccex), 
   _eStopDelayLbl = make_badge(b, buf, VAL_BG, VAL_FG);
 
   // -------------------------------------------------------
-  // STORAGE
-  // -------------------------------------------------------
-  add_section("Storage");
-
-  b = make_row(storage_mode_event_cb);
-  make_name(b, "Storage location");
-  _storageModeLbl = make_badge(b, Settings.storageMode == SettingsClass::StorageMode::SD_CARD ? "SD Card" : "Internal", VAL_BG, VAL_FG);
-
-  b = make_row(sd_format_event_cb);
-  make_name(b, "Format SD card");
-  make_badge(b, "Erase", ERR_BG, ERR_FG);
-
-  // -------------------------------------------------------
   // CONNECTIONS
   // -------------------------------------------------------
   add_section("Connections");
@@ -169,14 +152,6 @@ SettingsUI::SettingsUI(DCCEXProtocol& dccex, lv_obj_t* parent) : _dccex(dccex), 
   b = make_row(about_event_cb);
   make_name(b, "About DCC-EX-CYD");
   make_chevron(b);
-
-  b = make_row(screenshot_event_cb);
-  make_name(b, "Screenshot (3s delay)");
-  make_chevron(b);
-
-  // Demo mode button — uncomment block below + include DemoMode.h to re-enable
-  // b = make_row(DemoMode::trigger); make_name(b, "Demo mode");
-  // make_badge(b, "TEMP", lv_color_hex(0x3a2e14), lv_color_make(200, 150, 50)); make_chevron(b);
 }
 
 SettingsUI::~SettingsUI() {
@@ -213,8 +188,7 @@ void SettingsUI::knob_button_event_cb(lv_event_t * e) {
   SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
   if (Settings.knobButton) { ui->setKnobButton(false); return; }
 #ifdef ST7796_DRIVER
-  Popup p = make_popup("Is the button wired?", "The knob's SW pin must go to GPIO 23. It shares that pin with the SD card, so it's "
-                                               "ignored while a card is in use.");
+  Popup p = make_popup("Is the button wired?", "The knob's SW pin must go to GPIO 23. If it doesn't, trains could stop by themselves.");
 #else
   Popup p = make_popup("Is the button wired?", "The knob's SW pin must go to GPIO 35, with a 10k resistor from SW to 3.3V. "
                                                "Without the resistor, trains can stop by themselves.");
@@ -257,13 +231,6 @@ void SettingsUI::rotation_event_cb(lv_event_t * e) {
 }
 
 
-void SettingsUI::storage_mode_event_cb(lv_event_t * e) {
-  SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
-  Settings.storageMode = Settings.storageMode == SettingsClass::StorageMode::SD_CARD ? SettingsClass::StorageMode::LITTLEFS : SettingsClass::StorageMode::SD_CARD;
-  lv_label_set_text_fmt(ui->_storageModeLbl, "%s", Settings.storageMode == SettingsClass::StorageMode::SD_CARD ? "SD Card" : "Internal");
-  Settings.save();
-}
-
 void SettingsUI::ap_mode_event_cb(lv_event_t * e) {
   SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
   Settings.AP.enabled = !Settings.AP.enabled;
@@ -274,21 +241,6 @@ void SettingsUI::ap_mode_event_cb(lv_event_t * e) {
   Settings.save();
   // Dispatch CS_CHANGE to trigger network stack updates in main.cpp
   Settings.dispatchEvent(SettingsClass::Event::CS_CHANGE);
-}
-
-void SettingsUI::sd_format_event_cb(lv_event_t * e) {
-    Popup p = make_popup("Format SD card?", "This erases everything on the SD card. The throttle then restarts.", TC_DANGER_TEXT);
-    popup_button(p, "Cancel", TC_TEXT_PRIMARY, nullptr, nullptr);
-    popup_button(p, "Format", TC_DANGER_TEXT, sd_format_confirm_event_cb, nullptr);
-}
-
-void SettingsUI::sd_format_confirm_event_cb(lv_event_t * e) {
-    if (SD.begin(5, SPI, 4000000, "/sd", 3, true)) {
-        ESP.restart();
-    } else {
-        Popup p = make_popup("Format failed", "Check that the SD card is in properly.", TC_DANGER_TEXT);
-        popup_button(p, "OK", TC_TEXT_PRIMARY, nullptr, nullptr);
-    }
 }
 
 void SettingsUI::brightness_btn_event_cb(lv_event_t * e) {
@@ -365,37 +317,6 @@ void SettingsUI::calibrate_event_cb(lv_event_t * e) {
       ui->_calibrationUI->show();
   }, lv_event_get_user_data(e));
 }
-
-static void screenshot_timer_cb(lv_timer_t* timer) {
-  lv_timer_del(timer);
-  
-  static int counter = 1;
-  char filename[32];
-  snprintf(filename, sizeof(filename), "/screenshot_%d.bmp", counter);
-  
-  // Find the next available sequential filename
-  while(SD.exists(filename)) {
-      counter++;
-      snprintf(filename, sizeof(filename), "/screenshot_%d.bmp", counter);
-  }
-
-  bool success = saveScreenshot(filename);
-  
-  Popup p = success ? make_popup("Screenshot saved", filename)
-                    : make_popup("Screenshot failed", "Check the SD card.", TC_DANGER_TEXT);
-  popup_button(p, "OK", TC_TEXT_PRIMARY, nullptr, nullptr);
-}
-
-void SettingsUI::screenshot_event_cb(lv_event_t * e) {
-  lv_timer_create(screenshot_timer_cb, 3000, nullptr);
-}
-
-// ---------------------------------------------------------------------------
-// Demo Mode — logic moved to src/utils/DemoMode.h / DemoMode.cpp
-// To re-enable: uncomment the include below, the button row above,
-//               and demoStep() in LocoUI.h/.cpp and PowerUI.h/.cpp
-// ---------------------------------------------------------------------------
-// #include "../utils/DemoMode.h"
 
 // ---------------------------------------------------------------------------
 // Throttle Programming Mode

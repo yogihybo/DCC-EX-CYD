@@ -1,6 +1,5 @@
 #include <Settings.h>
 #include <FileSystems.h>
-#include <SD.h>
 #include <Functions.h>
 
 void SettingsClass::load() {
@@ -21,7 +20,6 @@ void SettingsClass::load() {
     }
 
     rotation = doc["rotation"] | rotation;
-    storageMode = doc["storageMode"] | storageMode;
     theme = doc["theme"] | theme;
     brightness = doc["brightness"] | brightness;
     autoDim = doc["autoDim"] | autoDim;
@@ -57,7 +55,6 @@ void SettingsClass::save() {
 
   doc["version"] = version;
   doc["rotation"] = rotation;
-  doc["storageMode"] = storageMode;
   doc["theme"] = theme;
   doc["brightness"] = brightness;
   doc["autoDim"] = autoDim;
@@ -84,12 +81,6 @@ void SettingsClass::save() {
 
 void SettingsClass::init() {
   version = T3_VERSION;
-  
-  if (SD.cardType() != CARD_NONE) {
-    storageMode = StorageMode::SD_CARD;
-  } else {
-    storageMode = StorageMode::LITTLEFS;
-  }
 
   // Generate ap ssid and password
   char buf[9] = { 0 };
@@ -217,8 +208,5 @@ void SettingsClass::pushRecentLoco(uint16_t addr) {
 SettingsClass Settings;
 
 fs::FS& SettingsClass::getFS() const {
-  if (storageMode == StorageMode::SD_CARD && SD.cardType() != CARD_NONE) {
-    return (fs::FS&)SD;
-  }
   return (fs::FS&)ConfigFS;
 }

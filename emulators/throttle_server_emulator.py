@@ -76,7 +76,7 @@ class ThrottleHandler(SimpleHTTPRequestHandler):
             if is_list:
                 return self.reply(200, self.list_files(path))
             if path == "/cs":
-                return self.reply(200, {**self.cs, "has_password": True, "sd": False,
+                return self.reply(200, {**self.cs, "has_password": True,
                                         "version": "v0.0.0", "free_ram": 999, "ip": "127.0.0.1"})
             if not os.path.exists(self.data_path(path)):
                 return self.reply(404)

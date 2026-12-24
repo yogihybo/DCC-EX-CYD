@@ -3,7 +3,6 @@
 #include <Version.h>
 #include <WiFi.h>
 #include <Settings.h>
-#include <SD.h>
 
 // Definition of extern declared in AboutUI.h
 CSInfo csInfo;
@@ -47,22 +46,6 @@ AboutUI::AboutUI(lv_event_cb_t onBack, void* user) {
                         Settings.AP.SSID.c_str(),
                         Settings.AP.password.c_str());
 
-  // --- SD Card ---
-  add_heading("SD Card");
-
-  _sdStat = lv_label_create(content);
-  uint8_t cardType = SD.cardType();
-  if (cardType == CARD_NONE) {
-      lv_label_set_text(_sdStat, "Status: Not Attached");
-  } else {
-      const char* typeStr = "UNKNOWN";
-      if (cardType == CARD_MMC)  typeStr = "MMC";
-      else if (cardType == CARD_SD)   typeStr = "SDSC";
-      else if (cardType == CARD_SDHC) typeStr = "SDHC";
-      uint64_t cardSize = SD.cardSize() / (1024 * 1024);
-      lv_label_set_text_fmt(_sdStat, "Status: Mounted\nFormat: %s\nCapacity: %llu MB", typeStr, cardSize);
-  }
-
   // --- DCC-EX Command Station ---
   add_heading("DCC-EX Command Station");
 
@@ -98,20 +81,6 @@ void AboutUI::update_timer_cb(lv_timer_t* timer) {
           lv_label_set_text_fmt(ui->_wifiStat, "WiFi: Connected\nIP: %s\nmDNS: dcc-ex-cyd.local", WiFi.localIP().toString().c_str());
       else
           lv_label_set_text(ui->_wifiStat, "WiFi: Disconnected");
-  }
-
-  if (ui->_sdStat) {
-      uint8_t cardType = SD.cardType();
-      if (cardType == CARD_NONE) {
-          lv_label_set_text(ui->_sdStat, "Status: Not Attached");
-      } else {
-          const char* typeStr = "UNKNOWN";
-          if (cardType == CARD_MMC)  typeStr = "MMC";
-          else if (cardType == CARD_SD)   typeStr = "SDSC";
-          else if (cardType == CARD_SDHC) typeStr = "SDHC";
-          uint64_t cardSize = SD.cardSize() / (1024 * 1024);
-          lv_label_set_text_fmt(ui->_sdStat, "Status: Mounted\nFormat: %s\nCapacity: %llu MB", typeStr, cardSize);
-      }
   }
 
   // Update CS info from global struct (populated by AppDelegate on connect)

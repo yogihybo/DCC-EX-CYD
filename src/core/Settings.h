@@ -23,10 +23,6 @@ class SettingsClass : public Events {
       static constexpr uint8_t INVERTED = 1;
       static constexpr uint8_t ACCELEROMETER = 2;
     };
-    struct StorageMode {
-      static constexpr uint8_t LITTLEFS = 0;
-      static constexpr uint8_t SD_CARD = 1;
-    };
     struct Theme {
       static constexpr uint8_t LIGHT = 0;
       static constexpr uint8_t DARK = 1;
@@ -34,7 +30,6 @@ class SettingsClass : public Events {
 
     uint32_t version = 0;
     uint8_t rotation = Rotation::STANDARD;
-    uint8_t storageMode = StorageMode::LITTLEFS;
     uint8_t theme = Theme::DARK;
     uint8_t brightness = 255;
     bool    autoDim = true;          // dim the screen after input inactivity

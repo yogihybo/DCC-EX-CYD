@@ -86,7 +86,6 @@ You also need a DCC-EX Command Station with WiFi, and power: a USB supply, or a 
 
 **Optional:**
 - **HW-040 rotary encoder,** for speed control by feel ([wiring](docs/HARDWARE.md#rotary-encoder)).
-- **microSD card,** for storing locos and saving screenshots.
 
 There's no 3D-printed case for these boards yet. The parts in [`3d/`](3d/) are out of date, and a new design is planned.
 
@@ -266,8 +265,6 @@ For functions that suit only one loco, choose **Just for this loco** in its Func
 In the web editor, open **Settings** and choose **Download**. The file holds your locos, function sets, groups and consists, but
 not your WiFi password. **Restore** puts them back.
 
-To move between internal memory and an SD card: download a backup, change **Set › Storage location** on the throttle, then restore.
-
 ## If something isn't working
 
 | Problem | Try this |
@@ -283,7 +280,7 @@ To move between internal memory and an SD card: download a backup, change **Set 
 ## For developers
 
 - **[TECHNICAL.md](TECHNICAL.md):** how the firmware and web editor work, file formats and the web API.
-- **[docs/HARDWARE.md](docs/HARDWARE.md):** every pin on both boards, encoder and battery wiring, and touch and SD card details.
+- **[docs/HARDWARE.md](docs/HARDWARE.md):** every pin on both boards, encoder and battery wiring, and touch details.
 - **[variant.md](variant.md):** adding another board.
 - **[FONTS.md](FONTS.md):** drawing or changing icons.
 - **[docs/theming.md](docs/theming.md):** colours and themes.

@@ -5,7 +5,6 @@
 #include "Theme.h"
 #include "Screens.h"
 #include <FileSystems.h>
-#include <SD.h>
 #include <Settings.h>
 #include <StreamUtils.h>
 
