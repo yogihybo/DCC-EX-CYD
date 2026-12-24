@@ -360,8 +360,10 @@ void LocoUI::openFunctionGrid() {
     lv_obj_set_style_radius(_grid, 8, ITEM);
     lv_obj_set_style_border_width(_grid, 0, ITEM);
     lv_obj_set_style_shadow_width(_grid, 0, ITEM);
-    lv_obj_set_style_bg_color(_grid, tc(TC_ACCENT_FILL), ITEM_ON);
-    lv_obj_set_style_text_color(_grid, lv_color_white(), ITEM_ON);
+    lv_obj_set_style_bg_color(_grid, tc_tint(TC_ACCENT), ITEM_ON);
+    lv_obj_set_style_text_color(_grid, tc(TC_BADGE_FG), ITEM_ON);
+    lv_obj_set_style_border_width(_grid, 1, ITEM_ON);
+    lv_obj_set_style_border_color(_grid, tc(TC_ACCENT), ITEM_ON);
     lv_obj_set_style_border_width(_grid, 2, ITEM_PRESSED);
     lv_obj_set_style_border_color(_grid, tc(TC_ACCENT), ITEM_PRESSED);
     lv_obj_set_style_bg_color(_grid, tc(TC_BORDER_STRONG), ITEM_PRESSED);

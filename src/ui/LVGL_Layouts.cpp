@@ -66,13 +66,11 @@ static void light_override_cb(lv_theme_t* th, lv_obj_t* obj) {
         if (!ready) {
             ready = true;
             lv_style_init(&st);
-            lv_style_set_bg_color(&st, lv_color_hex(0xdce2ea));
+            lv_style_set_bg_color(&st, tc(TC_SURFACE_RAISED));
             lv_style_init(&stPressed);
-            lv_style_set_bg_color(&stPressed, lv_color_hex(0xc3ccd6));
+            lv_style_set_bg_color(&stPressed, tc(TC_BORDER_STRONG));
         }
         lv_obj_add_style(obj, &st, 0);
-        lv_obj_add_style(obj, &st, LV_STATE_FOCUSED);
-        lv_obj_add_style(obj, &st, LV_STATE_FOCUS_KEY);
         lv_obj_add_style(obj, &stPressed, LV_STATE_PRESSED);
     }
 }
@@ -82,8 +80,8 @@ void apply_theme() {
     ui_styles_refresh();
     lv_disp_t* disp = lv_disp_get_default();
     lv_theme_t* base = lv_theme_default_init(disp,
-        lv_color_make(50, 150, 255),
-        lv_color_make(100, 100, 100),
+        tc(TC_ACCENT_FILL),
+        tc(TC_BORDER_STRONG),
         is_dark,
         ui_font_default());
     // Pop-ups live on the top layer, which themes don't style. Same size as LVGL's default.
@@ -289,7 +287,7 @@ void set_header_wifi_status(bool connected, int rssi) {
 
 void set_header_cs_status(bool connected) {
     if (cs_wave)
-        lv_obj_set_style_line_color(cs_wave, connected ? tc(TC_OK) : tc(TC_DANGER_TEXT), 0);
+        lv_obj_set_style_line_color(cs_wave, connected ? tc(TC_TEXT_SECONDARY) : tc(TC_DANGER_TEXT), 0);
     // Rear LED: green when connected, red otherwise (active LOW)
     digitalWrite(LED_G, connected ? LOW : HIGH);
     digitalWrite(LED_R, connected ? HIGH : LOW);

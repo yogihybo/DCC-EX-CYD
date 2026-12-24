@@ -50,7 +50,7 @@ void LocoUI::buildSelectionMenu() {
     lv_obj_set_style_text_color(title, tc(TC_SECTION), 0);
     lv_obj_align(title, LV_ALIGN_LEFT_MID, 0, 0);
 
-    lv_obj_t* close_btn = make_danger_btn(title_row, "Back");
+    lv_obj_t* close_btn = make_nav_btn(title_row, "Back");
     lv_obj_set_size(close_btn, LV_SIZE_CONTENT, us(28));
     lv_obj_set_style_pad_hor(close_btn, us(10), 0);
     lv_obj_align(close_btn, LV_ALIGN_RIGHT_MID, 0, 0);
@@ -140,7 +140,7 @@ void LocoUI::showKeypad() {
     lv_obj_set_style_text_color(title, tc(TC_SECTION), 0);
     lv_obj_align(title, LV_ALIGN_LEFT_MID, 0, 0);
 
-    lv_obj_t* close_btn = make_danger_btn(title_row, "Back");
+    lv_obj_t* close_btn = make_nav_btn(title_row, "Back");
     lv_obj_set_size(close_btn, LV_SIZE_CONTENT, us(28));
     lv_obj_set_style_pad_hor(close_btn, us(10), 0);
     lv_obj_align(close_btn, LV_ALIGN_RIGHT_MID, 0, 0);
@@ -222,7 +222,7 @@ void LocoUI::name_btn_event_cb(lv_event_t * e) {
     lv_obj_set_style_text_color(title, tc(TC_SECTION), 0);
     lv_obj_align(title, LV_ALIGN_LEFT_MID, 0, 0);
 
-    lv_obj_t* close_btn = make_danger_btn(title_row, "Back");
+    lv_obj_t* close_btn = make_nav_btn(title_row, "Back");
     lv_obj_set_size(close_btn, LV_SIZE_CONTENT, us(28));
     lv_obj_set_style_pad_hor(close_btn, us(10), 0);
     lv_obj_align(close_btn, LV_ALIGN_RIGHT_MID, 0, 0);
@@ -348,7 +348,7 @@ void LocoUI::group_btn_event_cb(lv_event_t * e) {
     lv_obj_set_style_text_color(title, tc(TC_SECTION), 0);
     lv_obj_align(title, LV_ALIGN_LEFT_MID, 0, 0);
 
-    lv_obj_t* close_btn = make_danger_btn(title_row, "Back");
+    lv_obj_t* close_btn = make_nav_btn(title_row, "Back");
     lv_obj_set_size(close_btn, LV_SIZE_CONTENT, us(28));
     lv_obj_set_style_pad_hor(close_btn, us(10), 0);
     lv_obj_align(close_btn, LV_ALIGN_RIGHT_MID, 0, 0);

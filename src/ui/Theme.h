@@ -19,7 +19,7 @@ enum ThemeColor {
 
     // Accents
     TC_ACCENT,           // interactive highlight blue
-    TC_SECTION,          // teal used for section titles and headings
+    TC_SECTION,          // section titles and headings
 
     // Status indicators (dynamic, called at runtime)
     TC_ICON_ACTIVE,      // active WiFi bar / CS wave
@@ -28,7 +28,7 @@ enum ThemeColor {
     // Badges
     TC_BADGE_BG,         // info badge background (blue-tinted)
     TC_BADGE_FG,         // info badge foreground
-    TC_TEAL_BG,          // teal-tinted surface (keypad chips, write button)
+    TC_TEAL_BG,          // blue-tinted surface (CV shortcuts, write button)
 
     // Overlays / modals
     TC_OVERLAY_BG,       // msgbox / popup background
@@ -36,7 +36,7 @@ enum ThemeColor {
     TC_OVERLAY_TEXT,     // msgbox body text
 
     // Danger / destructive actions
-    TC_DANGER,           // red background for destructive buttons
+    TC_DANGER,           // STOP
 
     // Speed gauge (lv_scale dial)
     TC_GAUGE_BG,          // matches container background (face + hub blend into screen)
@@ -49,14 +49,11 @@ enum ThemeColor {
     TC_GAUGE_NEEDLE,     // needle line
     TC_GAUGE_HUB,        // centre masking circle
 
-    // Redesign palette. "FILL" tokens sit behind white text and are dark enough
-    // to read (about 5:1); the plain ones are for lines, arcs and text.
+    // ACCENT_FILL sits behind white text; the others are for lines, arcs and text.
     TC_BG,               // screen background
-    TC_ACCENT_FILL,      // selected / function on
-    TC_OK,               // connected
-    TC_OK_FILL,          // forward / power on
-    TC_WARN,             // reverse, needle
-    TC_WARN_TEXT,        // text on TC_WARN
+    TC_ACCENT_FILL,      // count badge, slider, switch when on
+    TC_OK,               // track power on, success
+    TC_WARN,             // reverse, thrown, joined
     TC_DANGER_TEXT,      // red text and icons
     TC_DANGER_BG,        // dark/pale red panel
 
@@ -96,7 +93,14 @@ lv_color_t tc(ThemeColor color);
 
 // Creates a button with the danger style (red bg, white text, no shadow).
 // Returns the button object; label is a child accessible via lv_obj_get_child(btn, 0).
+// Red is only for stop, off, delete and errors; use make_nav_btn for Back and Close.
 lv_obj_t* make_danger_btn(lv_obj_t* parent, const char* label);
+lv_obj_t* make_nav_btn(lv_obj_t* parent, const char* label);
+void set_btn_color(lv_obj_t* btn, lv_color_t bg, lv_color_t text);
+// A button that is on or coloured: dark tint, thin edge and text in the same
+// colour. Solid colour is kept for STOP. tone: TC_ACCENT, TC_OK, TC_WARN, TC_DANGER_TEXT.
+void set_btn_tone(lv_obj_t* btn, ThemeColor tone);
+lv_color_t tc_tint(ThemeColor tone);
 
 // ─── Shared styles ───────────────────────────────────────────────────────────
 // These use shared lv_style_t objects instead of per-widget local styles, which

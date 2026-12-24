@@ -132,24 +132,21 @@ PowerUI::~PowerUI() {
 }
 
 void PowerUI::updateStyles() {
-    static const lv_color_t WHITE    = lv_color_hex(0xffffff);
-    static const lv_color_t GREEN_BG = lv_color_make(40,  140, 40);
-    static const lv_color_t RED_BG   = lv_color_make(140, 40,  40);
-    static const lv_color_t GREEN_FG = lv_color_make(76,  175, 80);
-    static const lv_color_t RED_FG   = lv_color_make(180, 50,  50);
+    const lv_color_t GREEN_FG = tc(TC_OK);
+    const lv_color_t RED_FG   = tc(TC_DANGER_TEXT);
 
-    auto set_btn = [&](lv_obj_t* btn, bool active, bool known, lv_color_t active_bg) {
-        bool highlight = known && active;
-        lv_obj_set_style_bg_color(btn, highlight ? active_bg : tc(TC_SURFACE_RAISED), 0);
+    auto set_btn = [&](lv_obj_t* btn, bool active, bool known, ThemeColor tone) {
+        if (known && active) set_btn_tone(btn, tone);
+        else set_btn_color(btn, tc(TC_SURFACE_RAISED), tc(TC_TEXT_PRIMARY));
         lv_obj_t* lbl = lv_obj_get_child(btn, 0);
-        if (lbl) lv_obj_set_style_text_color(lbl, highlight ? WHITE : tc(TC_TEXT_PRIMARY), 0);
+        if (lbl) lv_obj_set_style_text_color(lbl, tc(known && active ? tone : TC_TEXT_PRIMARY), 0);
     };
 
     lv_color_t grey = tc(TC_TEXT_HINT);
 
     // Main track
-    set_btn(_btn_main_on,  _mainOn,  _mainKnown, GREEN_BG);
-    set_btn(_btn_main_off, !_mainOn, _mainKnown, RED_BG);
+    set_btn(_btn_main_on,  _mainOn,  _mainKnown, TC_OK);
+    set_btn(_btn_main_off, !_mainOn, _mainKnown, TC_DANGER_TEXT);
     if (_mainKnown) {
         lv_obj_set_style_bg_color(_dot_main, _mainOn ? GREEN_FG : RED_FG, 0);
         lv_label_set_text(_lbl_main_status, _mainOn ? "ON" : "OFF");
@@ -161,8 +158,8 @@ void PowerUI::updateStyles() {
     }
 
     // Prog track
-    set_btn(_btn_prog_on,  _progOn,  _progKnown, GREEN_BG);
-    set_btn(_btn_prog_off, !_progOn, _progKnown, RED_BG);
+    set_btn(_btn_prog_on,  _progOn,  _progKnown, TC_OK);
+    set_btn(_btn_prog_off, !_progOn, _progKnown, TC_DANGER_TEXT);
     if (_progKnown) {
         lv_obj_set_style_bg_color(_dot_prog, _progOn ? GREEN_FG : RED_FG, 0);
         lv_label_set_text(_lbl_prog_status, _progOn ? "ON" : "OFF");
@@ -173,16 +170,16 @@ void PowerUI::updateStyles() {
         lv_obj_set_style_text_color(_lbl_prog_status, grey, 0);
     }
 
-    set_btn(_btn_all_on,  (_mainOn && _progOn),  (_mainKnown && _progKnown), GREEN_BG);
-    set_btn(_btn_all_off, (!_mainOn && !_progOn), (_mainKnown && _progKnown), RED_BG);
+    set_btn(_btn_all_on,  (_mainOn && _progOn),  (_mainKnown && _progKnown), TC_OK);
+    set_btn(_btn_all_off, (!_mainOn && !_progOn), (_mainKnown && _progKnown), TC_DANGER_TEXT);
 
     lv_obj_set_style_bg_color(_btn_join,
-        _joinOn ? lv_color_make(180, 120, 30) : tc(TC_SURFACE_DEEP), 0);
+        _joinOn ? tc_tint(TC_WARN) : tc(TC_SURFACE_DEEP), 0);
     lv_obj_t* join_lbl = lv_obj_get_child(_btn_join, 0);
     if (join_lbl) {
         lv_label_set_text(join_lbl, _joinOn ? "Unjoin (cuts power)" : "Join tracks");
         lv_obj_set_style_text_color(join_lbl,
-            _joinOn ? WHITE : tc(TC_TEXT_HINT), 0);
+            _joinOn ? tc(TC_WARN) : tc(TC_TEXT_HINT), 0);
     }
 }
 

@@ -37,7 +37,7 @@ WiFiUI::WiFiUI(lv_obj_t* parent) {
     lv_obj_set_style_text_color(title, tc(TC_SECTION), 0);
     lv_obj_align(title, LV_ALIGN_LEFT_MID, 0, 0);
 
-    lv_obj_t* back_btn = make_danger_btn(title_row, "Back");
+    lv_obj_t* back_btn = make_nav_btn(title_row, "Back");
     lv_obj_set_size(back_btn, LV_SIZE_CONTENT, us(28));
     lv_obj_set_style_pad_hor(back_btn, us(10), 0);
     lv_obj_align(back_btn, LV_ALIGN_RIGHT_MID, 0, 0);

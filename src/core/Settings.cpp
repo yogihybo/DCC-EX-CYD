@@ -106,8 +106,9 @@ void SettingsClass::upgrade(JsonDocument& doc) {
 }
 
 void SettingsClass::AP::load(const JsonObject& obj) {
-  SSID = obj["ssid"].as<const char*>();
-  password = obj["password"].as<const char*>();
+  // A missing value must become "", not a null String: c_str() of that is null
+  SSID = obj["ssid"] | "";
+  password = obj["password"] | "";
   enabled = obj["enabled"] | false;
 }
 
@@ -122,9 +123,9 @@ bool SettingsClass::CS::valid() {
 }
 
 void SettingsClass::CS::load(const JsonObject& obj) {
-  SSID(obj["ssid"]);
-  password(obj["password"]);
-  server(obj["server"]);
+  SSID(obj["ssid"] | "");
+  password(obj["password"] | "");
+  server(obj["server"] | "");
   port(obj["port"]);
 }
 

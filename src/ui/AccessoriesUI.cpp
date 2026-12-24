@@ -85,7 +85,6 @@ void AccessoriesUI::_buildContent() {
     lv_obj_set_flex_grow(_btn_close, 1);
     lv_obj_set_height(_btn_close, us(35));
     lv_obj_set_style_shadow_width(_btn_close, 0, 0);
-    lv_obj_set_style_bg_color(_btn_close, lv_color_make(40, 140, 40), 0);
     lv_obj_t* close_lbl = lv_label_create(_btn_close);
     lv_label_set_text(close_lbl, "Close");
     lv_obj_center(close_lbl);
@@ -157,7 +156,7 @@ void AccessoriesUI::rebuildRecents() {
         lv_obj_set_style_pad_ver(chip, 0, 0);
         lv_obj_set_style_bg_color(chip, tc(TC_SURFACE_RAISED), 0);
         lv_obj_set_style_shadow_width(chip, 0, 0);
-        lv_obj_set_style_bg_color(chip, lv_palette_main(LV_PALETTE_BLUE), LV_STATE_PRESSED);
+        lv_obj_set_style_bg_color(chip, tc(TC_BORDER_STRONG), LV_STATE_PRESSED);
         lv_obj_t* lbl = lv_label_create(chip);
         lv_label_set_text_fmt(lbl, "%d", _recents[i]);
         lv_obj_set_style_text_font(lbl, &lv_font_montserrat_12, 0);
@@ -171,17 +170,17 @@ void AccessoriesUI::updateStatus(bool thrown, uint16_t addr) {
     if (!_status_lbl) return;
     lv_label_set_text_fmt(_status_lbl, "%s  #%d", thrown ? "Thrown" : "Closed", addr);
     lv_obj_set_style_text_color(_status_lbl,
-        thrown ? lv_color_make(180, 120, 30) : lv_color_make(40, 140, 40), 0);
+        tc(thrown ? TC_WARN : TC_ACCENT), 0);
 }
 
 void AccessoriesUI::updateButtonStyles() {
     bool thrown = (_lastState == 1);
     bool closed = (_lastState == 0);
 
-    lv_obj_set_style_bg_color(_btn_throw,
-        thrown ? lv_color_make(180, 120, 30) : tc(TC_SURFACE_RAISED), 0);
-    lv_obj_set_style_bg_color(_btn_close,
-        closed ? lv_color_make(40, 140, 40) : tc(TC_SURFACE_RAISED), 0);
+    if (thrown) set_btn_tone(_btn_throw, TC_WARN);
+    else        set_btn_color(_btn_throw, tc(TC_SURFACE_RAISED), tc(TC_TEXT_PRIMARY));
+    if (closed) set_btn_tone(_btn_close, TC_ACCENT);
+    else        set_btn_color(_btn_close, tc(TC_SURFACE_RAISED), tc(TC_TEXT_PRIMARY));
 }
 
 void AccessoriesUI::queryStatus(uint16_t addr) {

@@ -184,7 +184,7 @@ on it shows how many others are switched on. To change which come first, reorder
 
 ### Run a consist
 
-Tap the address and choose **By Consist**. Tap the green button beside a saved consist to drive it, or **+ New Consist** to build
+Tap the address and choose **By Consist**. Tap the blue button beside a saved consist to drive it, or **+ New Consist** to build
 one. The dial, direction buttons and STOP then control all of its locos together.
 
 <p align="center">

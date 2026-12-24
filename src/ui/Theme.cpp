@@ -1,49 +1,51 @@
 #include "Theme.h"
 #include <Settings.h>
 
+// The display is RGB565, so each colour is rounded (red and blue to steps of 8,
+// green to steps of 4). The greys here are picked to keep the same slightly blue
+// hue after rounding; a careless value turns visibly green or purple next to the
+// others. White on a FILL colour needs about 5:1 contrast.
 static const uint32_t DARK[TC_COUNT] = {
-    /* TC_SURFACE          */ 0x1a1f26,
-    /* TC_SURFACE_RAISED   */ 0x262d37,
-    /* TC_SURFACE_DEEP     */ 0x1a1f26,
-    /* TC_BORDER           */ 0x2a323c,
-    /* TC_BORDER_STRONG    */ 0x36404c,
+    /* TC_SURFACE          */ 0x191d21,
+    /* TC_SURFACE_RAISED   */ 0x29313a,
+    /* TC_SURFACE_DEEP     */ 0x191d21,
+    /* TC_BORDER           */ 0x313942,
+    /* TC_BORDER_STRONG    */ 0x424d5a,
     /* TC_TEXT_PRIMARY     */ 0xf2f5f8,
     /* TC_TEXT_SECONDARY   */ 0xa3adb8,
     /* TC_TEXT_HINT        */ 0x84919e,
     /* TC_TEXT_MUTED       */ 0x66727f,
-    /* TC_ACCENT           */ 0x4c95ff,
+    /* TC_ACCENT           */ 0x7ba2ce,
     /* TC_SECTION          */ 0x84919e,
     /* TC_ICON_ACTIVE      */ 0xf2f5f8,
-    /* TC_ICON_INACTIVE    */ 0x4a5561,
-    /* TC_BADGE_BG         */ 0x1a2c3e,
-    /* TC_BADGE_FG         */ 0x7db1ff,
-    /* TC_TEAL_BG          */ 0x1a2c3e,
-    /* TC_OVERLAY_BG       */ 0x1a1f26,
-    /* TC_OVERLAY_BORDER   */ 0x36404c,
+    /* TC_ICON_INACTIVE    */ 0x4a5563,
+    /* TC_BADGE_BG         */ 0x293542,
+    /* TC_BADGE_FG         */ 0xa5c3e6,
+    /* TC_TEAL_BG          */ 0x293542,
+    /* TC_OVERLAY_BG       */ 0x191d21,
+    /* TC_OVERLAY_BORDER   */ 0x424d5a,
     /* TC_OVERLAY_TEXT     */ 0xa3adb8,
-    /* TC_DANGER           */ 0xcf3434,
-    /* TC_GAUGE_BG         */ 0x0f1216,
-    /* TC_GAUGE_FACE       */ 0x0f1216,
-    /* TC_GAUGE_BORDER     */ 0x36404c,
-    /* TC_GAUGE_RING       */ 0x262d37,
+    /* TC_DANGER           */ 0xbd3c39,
+    /* TC_GAUGE_BG         */ 0x101419,
+    /* TC_GAUGE_FACE       */ 0x101419,
+    /* TC_GAUGE_BORDER     */ 0x424d5a,
+    /* TC_GAUGE_RING       */ 0x29313a,
     /* TC_GAUGE_TICK_MAJOR */ 0xa3adb8,
     /* TC_GAUGE_TICK_MINOR */ 0x84919e,
     /* TC_GAUGE_LABEL      */ 0xa3adb8,
-    /* TC_GAUGE_NEEDLE     */ 0xf5a623,
-    /* TC_GAUGE_HUB        */ 0x262d37,
-    /* TC_BG               */ 0x0f1216,
-    /* TC_ACCENT_FILL      */ 0x2563eb,
-    /* TC_OK               */ 0x46c078,
-    /* TC_OK_FILL          */ 0x1b8246,
-    /* TC_WARN             */ 0xf5a623,
-    /* TC_WARN_TEXT        */ 0x1b1300,
-    /* TC_DANGER_TEXT      */ 0xff8080,
+    /* TC_GAUGE_NEEDLE     */ 0xd6a663,
+    /* TC_GAUGE_HUB        */ 0x29313a,
+    /* TC_BG               */ 0x101419,
+    /* TC_ACCENT_FILL      */ 0x4a75a5,
+    /* TC_OK               */ 0x7bb694,
+    /* TC_WARN             */ 0xd6a663,
+    /* TC_DANGER_TEXT      */ 0xde928c,
     /* TC_DANGER_BG        */ 0x3a1a1d,
 };
 
 static const uint32_t LIGHT[TC_COUNT] = {
     /* TC_SURFACE          */ 0xffffff,
-    /* TC_SURFACE_RAISED   */ 0xdce2ea,
+    /* TC_SURFACE_RAISED   */ 0xdee7ef,
     /* TC_SURFACE_DEEP     */ 0xffffff,
     /* TC_BORDER           */ 0xd3dae2,
     /* TC_BORDER_STRONG    */ 0xc3ccd6,
@@ -51,33 +53,31 @@ static const uint32_t LIGHT[TC_COUNT] = {
     /* TC_TEXT_SECONDARY   */ 0x4b5765,
     /* TC_TEXT_HINT        */ 0x5b6876,
     /* TC_TEXT_MUTED       */ 0x7c8896,
-    /* TC_ACCENT           */ 0x2563eb,
+    /* TC_ACCENT           */ 0x3a6194,
     /* TC_SECTION          */ 0x5b6876,
     /* TC_ICON_ACTIVE      */ 0x141a21,
     /* TC_ICON_INACTIVE    */ 0xb4bec9,
-    /* TC_BADGE_BG         */ 0xdfe9fc,
-    /* TC_BADGE_FG         */ 0x1d4fc0,
-    /* TC_TEAL_BG          */ 0xdfe9fc,
+    /* TC_BADGE_BG         */ 0xdee6f7,
+    /* TC_BADGE_FG         */ 0x315584,
+    /* TC_TEAL_BG          */ 0xdee6f7,
     /* TC_OVERLAY_BG       */ 0xffffff,
     /* TC_OVERLAY_BORDER   */ 0xc3ccd6,
     /* TC_OVERLAY_TEXT     */ 0x4b5765,
-    /* TC_DANGER           */ 0xcf3434,
+    /* TC_DANGER           */ 0xbd3c39,
     /* TC_GAUGE_BG         */ 0xeef1f5,
     /* TC_GAUGE_FACE       */ 0xeef1f5,
     /* TC_GAUGE_BORDER     */ 0xc3ccd6,
-    /* TC_GAUGE_RING       */ 0xdce2ea,
+    /* TC_GAUGE_RING       */ 0xdee7ef,
     /* TC_GAUGE_TICK_MAJOR */ 0x4b5765,
     /* TC_GAUGE_TICK_MINOR */ 0x7c8896,
     /* TC_GAUGE_LABEL      */ 0x4b5765,
-    /* TC_GAUGE_NEEDLE     */ 0xd97706,
+    /* TC_GAUGE_NEEDLE     */ 0xb57529,
     /* TC_GAUGE_HUB        */ 0xffffff,
     /* TC_BG               */ 0xeef1f5,
-    /* TC_ACCENT_FILL      */ 0x2563eb,
-    /* TC_OK               */ 0x1b8246,
-    /* TC_OK_FILL          */ 0x1b8246,
-    /* TC_WARN             */ 0xf5a623,
-    /* TC_WARN_TEXT        */ 0x1b1300,
-    /* TC_DANGER_TEXT      */ 0xb32222,
+    /* TC_ACCENT_FILL      */ 0x4a75a5,
+    /* TC_OK               */ 0x3a7152,
+    /* TC_WARN             */ 0x8c5d21,
+    /* TC_DANGER_TEXT      */ 0x9c3431,
     /* TC_DANGER_BG        */ 0xfbe3e3,
 };
 
@@ -98,26 +98,58 @@ lv_color_t tc(ThemeColor color) {
 
 lv_obj_t* make_danger_btn(lv_obj_t* parent, const char* label) {
     lv_obj_t* btn = lv_btn_create(parent);
-    lv_obj_set_style_bg_color(btn, tc(TC_DANGER), 0);
-    lv_obj_set_style_shadow_width(btn, 0, 0);
+    set_btn_tone(btn, TC_DANGER_TEXT);
     lv_obj_t* lbl = lv_label_create(btn);
     lv_label_set_text(lbl, label);
-    lv_obj_set_style_text_color(lbl, lv_color_hex(0xffffff), 0);
     lv_obj_center(lbl);
     return btn;
+}
+
+lv_obj_t* make_nav_btn(lv_obj_t* parent, const char* label) {
+    lv_obj_t* btn = lv_btn_create(parent);
+    set_btn_color(btn, tc(TC_SURFACE_RAISED), tc(TC_TEXT_PRIMARY));
+    lv_obj_t* lbl = lv_label_create(btn);
+    lv_label_set_text(lbl, label);
+    lv_obj_center(lbl);
+    return btn;
+}
+
+void set_btn_color(lv_obj_t* btn, lv_color_t bg, lv_color_t text) {
+    lv_obj_set_style_bg_color(btn, bg, 0);
+    lv_obj_set_style_text_color(btn, text, 0);
+    lv_obj_set_style_border_width(btn, 0, 0);
+}
+
+lv_color_t tc_tint(ThemeColor tone) {
+    bool dark = (Settings.theme == SettingsClass::Theme::DARK);
+    lv_color_t c = lv_color_mix(tc(tone), tc(TC_SURFACE), dark ? 56 : 36);
+    // The display drops the low bits; round to nearest so the tint keeps its hue
+    c.red   = LV_MIN(c.red + 4, 255);
+    c.green = LV_MIN(c.green + 2, 255);
+    c.blue  = LV_MIN(c.blue + 4, 255);
+    return c;
+}
+
+void set_btn_tone(lv_obj_t* btn, ThemeColor tone) {
+    set_btn_color(btn, tc_tint(tone), tc(tone));
+    lv_obj_set_style_border_color(btn, tc(tone), 0);
+    lv_obj_set_style_border_width(btn, 1, 0);
 }
 
 // ─── Shared styles ───────────────────────────────────────────────────────────
 static lv_style_t st_base, st_text;
 static lv_style_t st_btn, st_btn_pressed, st_btn_checked, st_btn_disabled;
-static lv_style_t st_panel;
+static lv_style_t st_panel, st_field, st_key, st_key_special, st_popup_header, st_track;
+static lv_style_t st_any_btn, st_any_btn_disabled;
 
 void ui_styles_refresh() {
     static bool initialised = false;
     if (!initialised) {
         initialised = true;
         for (lv_style_t* s : { &st_base, &st_text, &st_btn, &st_btn_pressed,
-                               &st_btn_checked, &st_btn_disabled, &st_panel })
+                               &st_btn_checked, &st_btn_disabled, &st_panel, &st_field,
+                               &st_key, &st_key_special, &st_popup_header, &st_track,
+                               &st_any_btn, &st_any_btn_disabled })
             lv_style_init(s);
     }
 
@@ -137,11 +169,33 @@ void ui_styles_refresh() {
     lv_style_set_border_color(&st_btn_pressed, tc(TC_ACCENT));
     lv_style_set_border_width(&st_btn_pressed, 2);
 
-    lv_style_set_bg_color(&st_btn_checked, tc(TC_ACCENT_FILL));
-    lv_style_set_text_color(&st_btn_checked, lv_color_white());
+    lv_style_set_bg_color(&st_btn_checked, tc_tint(TC_ACCENT));
+    lv_style_set_text_color(&st_btn_checked, tc(TC_BADGE_FG));
+    lv_style_set_border_color(&st_btn_checked, tc(TC_ACCENT));
+    lv_style_set_border_width(&st_btn_checked, 1);
 
     lv_style_set_bg_color(&st_btn_disabled, tc(TC_SURFACE));
     lv_style_set_text_color(&st_btn_disabled, tc(TC_ICON_INACTIVE));
+
+    lv_style_set_opa(&st_btn_disabled, LV_OPA_COVER);
+
+    // Every button: no shadow, and faded when disabled (not LVGL's grey tint)
+    lv_style_set_shadow_width(&st_any_btn, 0);
+    lv_style_set_recolor_opa(&st_any_btn_disabled, LV_OPA_TRANSP);
+    lv_style_set_opa(&st_any_btn_disabled, LV_OPA_40);
+
+    // Keyboard keys; the special ones (backspace, OK) are in the checked state
+    lv_style_set_bg_color(&st_key, tc(TC_SURFACE_RAISED));
+    lv_style_set_text_color(&st_key, tc(TC_TEXT_PRIMARY));
+    lv_style_set_bg_color(&st_key_special, tc(TC_BORDER_STRONG));
+    lv_style_set_text_color(&st_key_special, tc(TC_TEXT_PRIMARY));
+
+    lv_style_set_bg_color(&st_popup_header, tc(TC_SURFACE_RAISED));
+    lv_style_set_bg_color(&st_track, tc(TC_BORDER_STRONG)); // switch, when off
+
+    lv_style_set_bg_color(&st_field, tc(TC_SURFACE));
+    lv_style_set_border_color(&st_field, tc(TC_BORDER_STRONG));
+    lv_style_set_border_width(&st_field, 1);
 
     lv_style_set_bg_color(&st_panel, tc(TC_SURFACE));
     lv_style_set_bg_opa(&st_panel, LV_OPA_COVER);
@@ -153,6 +207,19 @@ void ui_styles_refresh() {
 
 void ui_apply_base_style(lv_obj_t* obj) {
     if (lv_obj_check_type(obj, &lv_obj_class)) lv_obj_add_style(obj, &st_base, 0);
+    if (lv_obj_check_type(obj, &lv_button_class)) {
+        lv_obj_add_style(obj, &st_any_btn, 0);
+        lv_obj_add_style(obj, &st_any_btn_disabled, LV_STATE_DISABLED);
+    }
+    if (lv_obj_check_type(obj, &lv_textarea_class)) lv_obj_add_style(obj, &st_field, 0);
+    if (lv_obj_check_type(obj, &lv_switch_class)) lv_obj_add_style(obj, &st_track, 0);
+    if (lv_obj_check_type(obj, &lv_msgbox_header_class)) lv_obj_add_style(obj, &st_popup_header, 0);
+    if (lv_obj_check_type(obj, &lv_keyboard_class)) {
+        lv_obj_add_style(obj, &st_base, 0);
+        lv_obj_add_style(obj, &st_key, LV_PART_ITEMS);
+        lv_obj_add_style(obj, &st_key_special, (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_CHECKED);
+        lv_obj_add_style(obj, &st_key_special, (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_PRESSED);
+    }
 
     // Button labels inherit from their button so state colours reach them.
     lv_obj_t* parent = lv_obj_get_parent(obj);

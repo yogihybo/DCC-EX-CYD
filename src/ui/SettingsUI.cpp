@@ -67,8 +67,8 @@ SettingsUI::SettingsUI(DCCEXProtocol& dccex, lv_obj_t* parent) : _dccex(dccex), 
 
   const lv_color_t VAL_BG = tc(TC_BADGE_BG);
   const lv_color_t VAL_FG = tc(TC_BADGE_FG);
-  static const lv_color_t ERR_BG = lv_color_hex(0x3a1414);
-  static const lv_color_t ERR_FG = lv_color_make(200, 60, 60);
+  const lv_color_t ERR_BG = tc(TC_DANGER_BG);
+  const lv_color_t ERR_FG = tc(TC_DANGER_TEXT);
   static const char* rotLabels[] = { "USB Down", "USB Up" };
   static const char* accelLabels[] = { "Off", "Slow", "Med", "Fast" };
 
@@ -154,8 +154,8 @@ SettingsUI::SettingsUI(DCCEXProtocol& dccex, lv_obj_t* parent) : _dccex(dccex), 
   make_name(b, "Access point");
   _apModeLbl = make_badge(b,
     Settings.AP.enabled ? "ON" : "OFF",
-    Settings.AP.enabled ? lv_color_hex(0x1b3a1b) : tc(TC_SURFACE_DEEP),
-    Settings.AP.enabled ? lv_color_make(76, 175, 80) : tc(TC_TEXT_MUTED));
+    Settings.AP.enabled ? tc_tint(TC_OK) : tc(TC_SURFACE_DEEP),
+    Settings.AP.enabled ? tc(TC_OK) : tc(TC_TEXT_MUTED));
 
   // -------------------------------------------------------
   // ABOUT
@@ -245,8 +245,8 @@ void SettingsUI::ap_mode_event_cb(lv_event_t * e) {
   Settings.AP.enabled = !Settings.AP.enabled;
   bool apOn = Settings.AP.enabled;
   lv_label_set_text(ui->_apModeLbl, apOn ? "ON" : "OFF");
-  lv_obj_set_style_bg_color(ui->_apModeLbl, apOn ? lv_color_hex(0x1b3a1b) : tc(TC_SURFACE_DEEP), 0);
-  lv_obj_set_style_text_color(ui->_apModeLbl, apOn ? lv_color_make(76, 175, 80) : tc(TC_TEXT_MUTED), 0);
+  lv_obj_set_style_bg_color(ui->_apModeLbl, apOn ? tc_tint(TC_OK) : tc(TC_SURFACE_DEEP), 0);
+  lv_obj_set_style_text_color(ui->_apModeLbl, apOn ? tc(TC_OK) : tc(TC_TEXT_MUTED), 0);
   Settings.save();
   // Dispatch CS_CHANGE to trigger network stack updates in main.cpp
   Settings.dispatchEvent(SettingsClass::Event::CS_CHANGE);
@@ -271,12 +271,11 @@ void SettingsUI::sd_format_event_cb(lv_event_t * e) {
     if (ui->_formatMsgbox) return;
 
     ui->_formatMsgbox = lv_msgbox_create(lv_layer_top());
-    style_msgbox(ui->_formatMsgbox, "Format SD card?", lv_color_make(200, 60, 60));
+    style_msgbox(ui->_formatMsgbox, "Format SD card?", tc(TC_DANGER_TEXT));
     style_msgbox_text(lv_msgbox_add_text(ui->_formatMsgbox, "Formatting will erase all data on the SD card.\nThe throttle will restart if successful."));
 
     lv_obj_t* format_btn = lv_msgbox_add_footer_button(ui->_formatMsgbox, "Format");
-    lv_obj_set_style_bg_color(format_btn, tc(TC_DANGER), 0);
-    lv_obj_set_style_text_color(format_btn, lv_color_hex(0xffffff), 0);
+    set_btn_tone(format_btn, TC_DANGER_TEXT);
     lv_obj_add_event_cb(format_btn, sd_format_confirm_event_cb, LV_EVENT_CLICKED, ui);
 
     lv_obj_t* cancel_btn = lv_msgbox_add_footer_button(ui->_formatMsgbox, "Cancel");
@@ -303,7 +302,7 @@ void SettingsUI::sd_format_confirm_event_cb(lv_event_t * e) {
         ESP.restart();
     } else {
         ui->_formatMsgbox = lv_msgbox_create(lv_layer_top());
-        style_msgbox(ui->_formatMsgbox, "Format failed", lv_color_make(200, 60, 60));
+        style_msgbox(ui->_formatMsgbox, "Format failed", tc(TC_DANGER_TEXT));
         style_msgbox_text(lv_msgbox_add_text(ui->_formatMsgbox, "Unable to mount SD card. Check it is inserted correctly."));
 
         lv_obj_t* ok_btn = lv_msgbox_add_footer_button(ui->_formatMsgbox, "OK");
@@ -334,8 +333,8 @@ void SettingsUI::brightness_btn_event_cb(lv_event_t * e) {
   lv_obj_set_style_margin_hor(slider, 12, 0);
   lv_obj_set_style_height(slider, 4, LV_PART_MAIN);
   lv_obj_set_style_bg_color(slider, tc(TC_BORDER), LV_PART_MAIN);
-  lv_obj_set_style_bg_color(slider, tc(TC_SECTION), LV_PART_INDICATOR);
-  lv_obj_set_style_bg_color(slider, lv_color_hex(0xdddddd), LV_PART_KNOB);
+  lv_obj_set_style_bg_color(slider, tc(TC_ACCENT_FILL), LV_PART_INDICATOR);
+  lv_obj_set_style_bg_color(slider, tc(TC_TEXT_PRIMARY), LV_PART_KNOB);
   lv_obj_set_style_pad_all(slider, us(6), LV_PART_KNOB);
   lv_slider_set_range(slider, 10, 255);
   lv_slider_set_value(slider, Settings.brightness, LV_ANIM_OFF);
@@ -393,7 +392,7 @@ void SettingsUI::calibrate_event_cb(lv_event_t * e) {
   style_msgbox_text(lv_msgbox_add_text(ui->_calMsgbox, "Use a stylus to precisely tap the targets.\nIncorrect calibration will make the screen unusable."));
 
   lv_obj_t* start_btn = lv_msgbox_add_footer_button(ui->_calMsgbox, "Start");
-  lv_obj_set_style_bg_color(start_btn, lv_color_make(40, 140, 40), 0);
+  set_btn_tone(start_btn, TC_ACCENT);
   lv_obj_add_event_cb(start_btn, [](lv_event_t* e) {
       SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
       if (ui->_calMsgbox) {
@@ -509,12 +508,12 @@ void SettingsUI::throttle_programming_event_cb(lv_event_t * e) {
   else
     lv_label_set_text_fmt(ip_lbl, "Connect to throttle via web browser:\nhttp://%s", ip.c_str());
   lv_obj_set_style_text_font(ip_lbl, &lv_font_montserrat_12, 0);
-  lv_obj_set_style_text_color(ip_lbl, lv_color_hex(0x4488ff), 0);
+  lv_obj_set_style_text_color(ip_lbl, tc(TC_ACCENT), 0);
   lv_obj_set_style_text_align(ip_lbl, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_set_style_pad_bottom(ip_lbl, us(20), 0);
 
   // Red close button
-  lv_obj_t* close_btn = make_danger_btn(overlay, LV_SYMBOL_CLOSE "  Close");
+  lv_obj_t* close_btn = make_nav_btn(overlay, LV_SYMBOL_CLOSE "  Close");
   lv_obj_set_width(close_btn, LV_PCT(60));
 
   // Pass overlay pointer via user data so the callback can delete it

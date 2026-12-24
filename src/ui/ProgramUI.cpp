@@ -45,7 +45,7 @@ ProgramUI::ProgramUI(DCCEXProtocol& dccex, lv_obj_t* parent)
     lv_obj_set_style_text_color(title, tc(TC_SECTION), 0);
     lv_obj_align(title, LV_ALIGN_LEFT_MID, 0, 0);
 
-    lv_obj_t* back_btn = make_danger_btn(title_row, "Back");
+    lv_obj_t* back_btn = make_nav_btn(title_row, "Back");
     lv_obj_set_size(back_btn, LV_SIZE_CONTENT, us(28));
     lv_obj_set_style_pad_hor(back_btn, us(10), 0);
     lv_obj_align(back_btn, LV_ALIGN_RIGHT_MID, 0, 0);
@@ -114,7 +114,7 @@ ProgramUI::ProgramUI(DCCEXProtocol& dccex, lv_obj_t* parent)
         lv_obj_t* chip_lbl = lv_label_create(chip);
         lv_label_set_text(chip_lbl, p.name);
         lv_obj_set_style_text_font(chip_lbl, &lv_font_montserrat_12, 0);
-        lv_obj_set_style_text_color(chip_lbl, tc(TC_SECTION), 0);
+        lv_obj_set_style_text_color(chip_lbl, tc(TC_BADGE_FG), 0);
         lv_obj_center(chip_lbl);
         lv_obj_set_user_data(chip, (void*)(uintptr_t)p.cv);
         lv_obj_add_event_cb(chip, preset_cv_event_cb, LV_EVENT_CLICKED, this);
@@ -172,28 +172,28 @@ void ProgramUI::cancelTimeout() {
 void ProgramUI::timeout_timer_cb(lv_timer_t* timer) {
     ProgramUI* ui = (ProgramUI*)lv_timer_get_user_data(timer);
     ui->_timeoutTimer = nullptr;
-    ui->result("Timeout", lv_color_make(200, 50, 50));
+    ui->result("Timeout", tc(TC_DANGER_TEXT));
 }
 
 void ProgramUI::receivedReadLoco(int address) {
     cancelTimeout();
     char buf[32]; snprintf(buf, sizeof(buf), "Address: %d", address);
-    result(buf, lv_color_make(76, 175, 80));
+    result(buf, tc(TC_OK));
 }
 
 void ProgramUI::receivedWriteLoco(int address) {
     cancelTimeout();
-    result("Written OK", lv_color_make(76, 175, 80));
+    result("Written OK", tc(TC_OK));
 }
 
 void ProgramUI::receivedReadCV(int cv, int value) {
     cancelTimeout();
-    if (value == -1) { result("No ACK — check loco is on prog track", lv_color_make(200, 50, 50)); return; }
+    if (value == -1) { result("No ACK — check loco is on prog track", tc(TC_DANGER_TEXT)); return; }
 
     if (_step == Step::READ_CV_BIT_PENDING) {
         int bitVal = (value >> _stepData[1]) & 1;
         char buf[48]; snprintf(buf, sizeof(buf), "CV %d bit %d = %d", _stepData[0], _stepData[1], bitVal);
-        result(buf, lv_color_make(76, 175, 80));
+        result(buf, tc(TC_OK));
     } else {
         resultWithWriteBack(cv, value);
     }
@@ -201,8 +201,8 @@ void ProgramUI::receivedReadCV(int cv, int value) {
 
 void ProgramUI::receivedWriteCV(int cv, int value) {
     cancelTimeout();
-    if (value == -1) result("No ACK — write failed", lv_color_make(200, 50, 50));
-    else { char buf[32]; snprintf(buf, sizeof(buf), "CV %d written OK", cv); result(buf, lv_color_make(76, 175, 80)); }
+    if (value == -1) result("No ACK — write failed", tc(TC_DANGER_TEXT));
+    else { char buf[32]; snprintf(buf, sizeof(buf), "CV %d written OK", cv); result(buf, tc(TC_OK)); }
 }
 
 void ProgramUI::close_btn_event_cb(lv_event_t* e) {
@@ -324,7 +324,7 @@ void ProgramUI::resultWithWriteBack(int cv, int value) {
     lv_obj_add_event_cb(_msgbox, msgbox_delete_cb, LV_EVENT_DELETE, this);
 
     char title[32]; snprintf(title, sizeof(title), "CV %d  =  %d", cv, value);
-    style_popup_title(_msgbox, title, lv_color_make(76, 175, 80));
+    style_popup_title(_msgbox, title, tc(TC_OK));
 
     lv_obj_t* write_btn = make_popup_btn(_msgbox, "Write new value", tc(TC_TEAL_BG));
     lv_obj_set_style_text_color(lv_obj_get_child(write_btn, 0), tc(TC_SECTION), 0);
@@ -352,7 +352,8 @@ void ProgramUI::confirm(const char* message) {
     lv_obj_set_style_text_font(txt, &lv_font_montserrat_12, 0);
     lv_obj_set_style_text_color(txt, tc(TC_OVERLAY_TEXT), 0);
 
-    lv_obj_t* yes_btn = make_popup_btn(_msgbox, "Write", lv_color_make(40, 140, 40));
+    lv_obj_t* yes_btn = make_popup_btn(_msgbox, "Write", tc(TC_SURFACE_RAISED));
+    set_btn_tone(yes_btn, TC_ACCENT);
     lv_obj_add_event_cb(yes_btn, confirm_btn_event_cb, LV_EVENT_CLICKED, this);
 
     lv_obj_t* no_btn = make_popup_btn(_msgbox, "Cancel", tc(TC_SURFACE_RAISED));
@@ -439,19 +440,19 @@ void ProgramUI::keypadEnter(uint32_t number) {
         case Step::ACK_LIMIT: {
             char cmd[32]; snprintf(cmd, sizeof(cmd), "D ACK LIMIT %lu", number);
             _dccex.sendCommand(cmd);
-            { char buf[32]; snprintf(buf, sizeof(buf), "ACK Limit set to %lu", number); result(buf, lv_color_make(76, 175, 80)); }
+            { char buf[32]; snprintf(buf, sizeof(buf), "ACK Limit set to %lu", number); result(buf, tc(TC_OK)); }
         } break;
 
         case Step::ACK_MIN: {
             char cmd[32]; snprintf(cmd, sizeof(cmd), "D ACK MIN %lu", number);
             _dccex.sendCommand(cmd);
-            { char buf[32]; snprintf(buf, sizeof(buf), "ACK Min set to %lu", number); result(buf, lv_color_make(76, 175, 80)); }
+            { char buf[32]; snprintf(buf, sizeof(buf), "ACK Min set to %lu", number); result(buf, tc(TC_OK)); }
         } break;
 
         case Step::ACK_MAX: {
             char cmd[32]; snprintf(cmd, sizeof(cmd), "D ACK MAX %lu", number);
             _dccex.sendCommand(cmd);
-            { char buf[32]; snprintf(buf, sizeof(buf), "ACK Max set to %lu", number); result(buf, lv_color_make(76, 175, 80)); }
+            { char buf[32]; snprintf(buf, sizeof(buf), "ACK Max set to %lu", number); result(buf, tc(TC_OK)); }
         } break;
 
         default: break;

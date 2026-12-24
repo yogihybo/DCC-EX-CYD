@@ -31,7 +31,7 @@ AboutUI::AboutUI(DCCEXProtocol& dccex, lv_obj_t* parent) {
   lv_label_set_text(title, "About");
   lv_obj_align(title, LV_ALIGN_LEFT_MID, us(10), 0);
 
-  lv_obj_t* close_btn = make_danger_btn(header, "Back");
+  lv_obj_t* close_btn = make_nav_btn(header, "Back");
   lv_obj_align(close_btn, LV_ALIGN_RIGHT_MID, us(-10), 0);
   lv_obj_add_event_cb(close_btn, close_btn_event_cb, LV_EVENT_CLICKED, this);
 
@@ -50,7 +50,7 @@ AboutUI::AboutUI(DCCEXProtocol& dccex, lv_obj_t* parent) {
   auto add_heading = [&](const char* text) {
       lv_obj_t* h = lv_label_create(content);
       lv_label_set_text(h, text);
-      lv_obj_set_style_text_color(h, lv_color_make(52, 204, 211), 0);
+      lv_obj_set_style_text_color(h, tc(TC_SECTION), 0);
       lv_obj_set_style_pad_top(h, us(8), 0);
   };
 

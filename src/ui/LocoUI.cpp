@@ -228,11 +228,11 @@ void LocoUI::showDirection() {
     for (int i = 0; i < 2; i++) {
         bool selected = (_loco.direction == (i == 1));
         lv_obj_set_style_bg_opa(_dirBtn[i], selected ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-        lv_obj_set_style_bg_color(_dirBtn[i], tc(i ? TC_OK_FILL : TC_WARN), 0);
+        set_btn_tone(_dirBtn[i], i ? TC_ACCENT : TC_WARN);
+        lv_obj_set_style_border_width(_dirBtn[i], selected ? 1 : 0, 0);
         // The other direction is greyed while moving: it can't be chosen
-        lv_color_t text = selected ? (i ? lv_color_white() : tc(TC_WARN_TEXT))
-                                   : tc(_loco.speed ? TC_TEXT_MUTED : TC_TEXT_PRIMARY);
-        lv_obj_set_style_text_color(_dirBtn[i], text, 0);
+        if (!selected)
+            lv_obj_set_style_text_color(_dirBtn[i], tc(_loco.speed ? TC_TEXT_MUTED : TC_TEXT_PRIMARY), 0);
     }
 }
 
@@ -343,7 +343,12 @@ void LocoUI::buildControlScreen() {
             String text;
             for (CSConsistMember* m = _activeConsist->getFirstMember(); m; m = m->next) {
                 if (text.length()) text += " + " + String(m->address);
-                else               text = "#4C95FF " + String(m->address) + "#";
+                else               {
+                    char lead[20]; // the lead loco, in the accent colour
+                    lv_color_t blue = tc(TC_ACCENT);
+                    snprintf(lead, sizeof(lead), "#%02x%02x%02x %d#", blue.red, blue.green, blue.blue, (int)m->address);
+                    text = lead;
+                }
             }
             lv_label_set_recolor(addrLabel, true);
             lv_label_set_long_mode(addrLabel, LV_LABEL_LONG_SCROLL_CIRCULAR);
