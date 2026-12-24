@@ -2,12 +2,15 @@
 // the Loco tab. The dial, functions and selection menu have their own files.
 #include "LocoUI.h"
 #include "Theme.h"
+#include "Screens.h"
 #include <Settings.h>
+#include <WiFi.h>
 
 extern volatile bool csIsConnected;
 
 // Whether we've had a connection since power-on; decides which offline message fits
 static bool everConnected = false;
+static uint32_t offlineSince = 0; // power-on, or when the connection was lost
 
 LocoUI::LocoUI(DCCEXProtocol& dccex, Locos& locos, lv_obj_t* parent)
     : _dccex(dccex), _locos(locos), _connected(csIsConnected) {
@@ -22,10 +25,19 @@ LocoUI::LocoUI(DCCEXProtocol& dccex, Locos& locos, lv_obj_t* parent)
     lv_obj_set_style_radius(_container, 0, 0);
     lv_obj_clear_flag(_container, LV_OBJ_FLAG_SCROLLABLE);
 
+    _offlineTimer = lv_timer_create([](lv_timer_t* t) {
+        LocoUI* ui = (LocoUI*)lv_timer_get_user_data(t);
+        if (!ui->_offlinePanel || offlineReason() == ui->_offlineShown) return;
+        lv_obj_del(ui->_offlinePanel);
+        ui->_offlinePanel = nullptr;
+        ui->showOfflinePanel();
+    }, 1000, this);
+
     refresh();
 }
 
 LocoUI::~LocoUI() {
+    lv_timer_delete(_offlineTimer);
     closeFunctionGrid();
     closeMenu();
     delete _consistUI;
@@ -140,6 +152,7 @@ void LocoUI::setConnected(bool connected) {
         releaseHeldFunction(); // a horn held as the link dropped must not stay on
         requestState();
     } else {
+        offlineSince = millis();
         closeFunctionGrid();
         closeMenu(); // so the warning can be seen
         showOfflinePanel();
@@ -255,8 +268,15 @@ void LocoUI::showToast(const char* text) {
     lv_obj_delete_delayed(_toast, 1800);
 }
 
+LocoUI::Offline LocoUI::offlineReason() {
+    if (!Settings.CS.valid()) return Offline::NO_SETUP;
+    if (millis() - offlineSince < OFFLINE_TIMEOUT_MS) return Offline::WAITING;
+    return WiFi.status() == WL_CONNECTED ? Offline::NO_ANSWER : Offline::NO_WIFI;
+}
+
 void LocoUI::showOfflinePanel() {
     if (_connected || _offlinePanel || _loco.address == 0) return;
+    _offlineShown = offlineReason();
 
     // Covers the tab, so nothing underneath can be pressed
     _offlinePanel = lv_obj_create(_container);
@@ -290,11 +310,24 @@ void LocoUI::showOfflinePanel() {
         addLine(LV_SYMBOL_WARNING "  Connection lost", ui_font_default(), TC_DANGER_TEXT);
         addLine("Your train may still be moving. This throttle can't stop it.",
                 &overpass_13, TC_TEXT_PRIMARY);
-        addLine("Reconnecting...", &overpass_13, TC_TEXT_SECONDARY);
     } else {
         addLine("Not connected", ui_font_default(), TC_DANGER_TEXT);
-        addLine("Waiting for the command station...", &overpass_13, TC_TEXT_PRIMARY);
     }
+
+    const char* reason = everConnected ? "Reconnecting..." : "Waiting for the command station...";
+    switch (_offlineShown) {
+        case Offline::WAITING:   break;
+        case Offline::NO_SETUP:  reason = "WiFi isn't set up. Open Set, then WiFi setup."; break;
+        case Offline::NO_WIFI:   reason = "Can't join the WiFi network. Still trying."; break;
+        case Offline::NO_ANSWER: reason = "The command station isn't answering. Still trying."; break;
+    }
+    addLine(reason, &overpass_13, everConnected ? TC_TEXT_SECONDARY : TC_TEXT_PRIMARY);
+
+    // Waited long enough: offer a way out
+    if (_offlineShown != Offline::WAITING)
+        make_wide_btn(card, _activeConsist ? "Release consist" : "Release loco", [](lv_event_t* e) {
+            ((LocoUI*)lv_event_get_user_data(e))->releaseLoco();
+        }, this);
 }
 
 // ── Layout ───────────────────────────────────────────────────────────────────
@@ -392,7 +425,7 @@ void LocoUI::buildControlScreen() {
     lv_obj_set_style_text_font(_fnBadge, &overpass_11, 0);
     lv_obj_set_style_text_color(_fnBadge, lv_color_white(), 0);
     lv_obj_set_style_text_align(_fnBadge, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_style_bg_color(_fnBadge, tc(TC_ACCENT_FILL), 0);
+    lv_obj_set_style_bg_color(_fnBadge, tc(TC_FN_ON), 0);
     lv_obj_set_style_bg_opa(_fnBadge, LV_OPA_COVER, 0);
     lv_obj_set_style_radius(_fnBadge, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_pad_top(_fnBadge, 3, 0);

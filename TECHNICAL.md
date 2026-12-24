@@ -267,7 +267,8 @@ The Loco tab, split by job:
 - **STOP** acts on press and sends a DCC emergency stop (speed −1) straight away, bypassing the protocol library's queue. It also queues speed 0, so an older speed still waiting can't restart the train. A long press stops everything.
 - **Taking over a loco** only reads its state. Speed changes are ignored until its current speed is known.
 - **Local hold:** speed updates from the Command Station are ignored for a moment after a local change (`SPEED_LOCAL_HOLD_MS`), so the dial doesn't jump back.
-- **Offline:** `setConnected(false)` covers the tab. A while-held function released while offline is sent on reconnect.
+- **Link:** the throttle counts as connected once the command station answers, not when the socket opens. It sends a heartbeat every 5 s when idle, and reconnects after 15 s without a reply.
+- **Offline:** `setConnected(false)` covers the tab. After 15 s the panel gives the reason and a release button. A while-held function released while offline is sent on reconnect.
 - **Functions** draws every function with one button matrix, only while open, to save memory.
 
 Key public methods: `nudgeSpeed(delta)` (encoder), `onLocoUpdate(Loco*)` and `onConsistUpdate(int, CSConsist*)` (from `AppDelegate`).
@@ -374,7 +375,7 @@ Everything except the pages and `/status` answers `403` unless Throttle Programm
 | `GET /status` | `1` or `0`: command station connected. `403` when editing is off |
 | `GET /locos`, `/fns`, `/consists` | List of files, with each one's name (plus the function set a loco uses, or a consist's addresses) |
 | `GET`, `PUT`, `DELETE` `/locos/<address>.json`, `/fns/<id>.json`, `/consists/<lead>.json`, `/groups.json` | Read, replace or delete one file. `PUT` answers `204` only once the file is stored, `507` if it could not be |
-| `GET`, `PUT /cs` | WiFi and command station settings. The password is never sent back |
+| `GET`, `PUT /cs` | WiFi and command station settings, and the station's version, board, shield and build. The password is never sent back |
 
 Uploads are written to `/upload.tmp` and renamed into place, so a failed save leaves the existing file alone.
 

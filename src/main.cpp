@@ -115,7 +115,18 @@ static void applyBacklight() {
   LVGL_CYD::backlight((uint8_t)b);
 }
 
+// The link counts as connected once the command station answers, and as lost when
+// it goes quiet: a station that loses power never closes its side.
+const uint32_t CS_HEARTBEAT_MS = 5000;  // ask for a reply after this long with nothing sent
+const uint32_t CS_SILENCE_MS   = 15000; // no reply for this long: give up and reconnect
+
+static volatile bool     csOpen = false;     // socket open; csIsConnected follows the first reply
+static volatile bool     csAnswered = false;
+static volatile uint32_t csLastReply = 0;
+
 static void onCSCommand(const char* cmd) {
+  csAnswered = true;
+  csLastReply = millis();
   ServerDescription desc;
   if (!parseServerDescription(cmd, desc)) return;
   csInfo.board  = desc.board;
@@ -253,16 +264,17 @@ void keepWiFiAlive(void *) {
     if (Settings.CS.valid()) {
       if (!wifiConnected) {
         WiFi.begin(Settings.CS.SSID().c_str(), Settings.CS.password().c_str());
-      } else if (!csIsConnected && !csClient.connected()) {
+      } else if (!csOpen && !csClient.connected()) {
         csClient.setTimeout(3000);
         String csHost = Settings.CS.server();
         if (csHost.indexOf('.') == -1) csHost += ".local";
         if (csClient.connect(csHost.c_str(), Settings.CS.port())) {
-          Serial.printf("[DCC] Command Station connected – %s:%u\n",
+          Serial.printf("[DCC] Link open – %s:%u\n",
                         Settings.CS.server().c_str(), Settings.CS.port());
-          csIsConnected = true;
-          csInfo.connected = true;
+          csAnswered = false;
+          csLastReply = millis();
           csConnectPending = true; // Signal loop() to call dccexProtocol.connect()
+          csOpen = true;           // last: from here on the client belongs to loop()
         }
       }
     }
@@ -523,6 +535,7 @@ void setup() {
 
   // Set delegate before connecting
   dccexProtocol.setDelegate(&appDelegate);
+  dccexProtocol.enableHeartbeat(CS_HEARTBEAT_MS);
 
   xTaskCreatePinnedToCore(powerCheck, "powerCheck", 2048, NULL, 1, NULL, 1);
   xTaskCreatePinnedToCore(keepWiFiAlive, "keepWiFiAlive", 3072, NULL, 1, NULL, 1);
@@ -537,28 +550,36 @@ void loop() {
     csConnectPending = false;
     dccexProtocol.connect(&csMonitor);
     dccexProtocol.sendCommand("s"); // Request server version/status
-    if (xSemaphoreTake(lvgl_mutex, portMAX_DELAY) == pdTRUE) {
-      set_header_cs_status(true);
-      if (locoUI) locoUI->setConnected(true);
-      if (accUI) accUI->setConnected(true);
-      xSemaphoreGive(lvgl_mutex);
-    }
   }
 
   if (lvgl_mutex && xSemaphoreTake(lvgl_mutex, portMAX_DELAY) == pdTRUE) {
     // Detect CS disconnect
-    if (csIsConnected && !csClient.connected()) {
-      csIsConnected = false;
-      csInfo.connected = false;
-      Serial.printf("[DCC] Command Station disconnected\n");
-      set_header_cs_status(false);
-      if (locoUI) locoUI->setConnected(false);
-      if (accUI) accUI->setConnected(false);
+    const bool silent = csOpen && millis() - csLastReply > CS_SILENCE_MS && !csClient.available();
+    if (csOpen && (silent || !csClient.connected())) {
+      Serial.printf("[DCC] Command Station %s\n", silent ? "not answering" : "disconnected");
+      csClient.stop();
+      csConnectPending = false;
+      csOpen = false; // keepWiFiAlive may now reconnect
+      if (csIsConnected) {
+        csIsConnected = false;
+        csInfo.connected = false;
+        set_header_cs_status(false);
+        if (locoUI) locoUI->setConnected(false);
+        if (accUI) accUI->setConnected(false);
+      }
     }
 
     // Process CS protocol (delegate callbacks fire here, already holding mutex)
-    if (csIsConnected) {
+    if (csOpen && !csConnectPending) {
       dccexProtocol.check();
+      if (csAnswered && !csIsConnected) {
+        csIsConnected = true;
+        csInfo.connected = true;
+        Serial.printf("[DCC] Command Station connected\n");
+        set_header_cs_status(true);
+        if (locoUI) locoUI->setConnected(true);
+        if (accUI) accUI->setConnected(true);
+      }
     }
 
     lv_timer_handler();

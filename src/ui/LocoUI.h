@@ -77,6 +77,11 @@ class LocoUI : public UIView {
     lv_obj_t* _fnBadge = nullptr;
     lv_obj_t* _toast = nullptr;
     lv_obj_t* _offlinePanel = nullptr;
+    lv_timer_t* _offlineTimer = nullptr; // keeps the offline message up to date
+
+    enum class Offline { WAITING, NO_SETUP, NO_WIFI, NO_ANSWER } _offlineShown = Offline::WAITING;
+    static constexpr uint32_t OFFLINE_TIMEOUT_MS = 15000;
+    static Offline offlineReason();
 
     std::vector<FnDef> _fns;
     std::vector<lv_obj_t*> _fnButtons; // the first MAIN_FN_COUNT of _fns

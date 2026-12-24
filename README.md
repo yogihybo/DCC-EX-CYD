@@ -161,7 +161,7 @@ Repeat steps 3 and 4 with the new version. Your locos and settings are stored se
 If you've wired the optional knob's push button, turn on **Set › Knob button stops**: press it to stop the current loco, or hold it
 to stop every train. Check the [wiring](docs/HARDWARE.md#rotary-encoder) first.
 
-If the connection drops, the Loco tab is covered by **Connection lost** until the throttle reconnects.
+If the connection drops, the Loco tab is covered by **Connection lost** until the throttle reconnects. After 15 seconds it says what's wrong and lets you release the loco; it keeps trying to reconnect.
 
 <p align="center">
   <img src="docs/img/screen_stopped.webp" width="320" alt="Loco tab after STOP: speed 0, marked Stopped">
