@@ -12,6 +12,20 @@ def broadcast(msg):
         except Exception:
             sockets.remove(s)
 
+# What each loco is doing. Every throttle is told of any change, as on a real station.
+locos = {}
+
+def loco_state(addr: int) -> dict:
+    return locos.setdefault(addr, {"speed": 0, "forward": True, "functions": 0})
+
+def broadcast_loco(addr: int):
+    # <l cab reg speedByte functions>: bit 7 is forward, then 0 = stop, 1 = emergency stop, speed + 1
+    l = loco_state(addr)
+    speed = {0: 0, -1: 1}.get(l["speed"], l["speed"] + 1)
+    reply = f"<l {addr} 0 {speed + 128 * l['forward']} {l['functions']}>\n"
+    print(">> " + reply.strip())
+    broadcast(reply.encode())
+
 def split_commands(raw: str) -> list[str]:
     """Split a raw DCC-EX stream into individual <...> commands."""
     return re.findall(r'<[^>]+>', raw)
@@ -55,21 +69,42 @@ def handle_cmd(c: socket.socket, cmd: str):
             c.send(b"<r12345|32767|3 2 1 >\n")
 
         case "F":
-            c.send(b"<l 1 1 146 7>\n")
-
-        case "l":
-            c.send(b"<l 1 1 0 0>\n")
+            # <F ADDR FUNCTION ON>
+            r = re.fullmatch(r"<F (\d+) (\d+) ([01])>", cmd)
+            if not r:
+                c.send(b"<X>\n")
+                return
+            addr, fn, on = map(int, r.groups())
+            bit = 1 << fn
+            l = loco_state(addr)
+            l["functions"] = l["functions"] | bit if on else l["functions"] & ~bit
+            broadcast_loco(addr)
 
         case "t":
-            # <t ADDR SPEED DIR>
-            r = re.search(r"<t (?P<l>\d+) (?P<s>\d+) (?P<d>\d+)>", cmd)
+            # <t ADDR> asks; <t ADDR SPEED DIR> drives, and speed -1 is an emergency stop
+            r = re.fullmatch(r"<t (\d+)(?: (-?\d+) ([01]))?>", cmd)
+            if not r:
+                c.send(b"<X>\n")
+                return
+            addr = int(r[1])
+            if r[2]:
+                loco_state(addr).update(speed=max(-1, min(126, int(r[2]))), forward=r[3] == "1")
+            broadcast_loco(addr)
+
+        case "!":
+            # Emergency stop for every loco
+            for addr, l in list(locos.items()):
+                l["speed"] = -1
+                broadcast_loco(addr)
+
+        case "-":
+            # <- ADDR> forgets a loco. A real station sends no reply
+            r = re.fullmatch(r"<- (\d+)>", cmd)
             if r:
-                speed_dir = (int(r.group("s")) + 1 & 0x7F) + int(r.group("d")) * 128
-                reply = f"<l {r.group('l')} 0 {speed_dir} 0>\n"
-                print(">> " + reply.strip())
-                broadcast(reply.encode())
-            else:
-                c.send(b"<l 1 1 0 1>\n")
+                locos.pop(int(r[1]), None)
+
+        case "#":
+            c.send(b"<# 50>\n") # how many locos it can run; throttles use this as a heartbeat
 
         case "U":
             c.send(b"<p1 MAIN>\n")

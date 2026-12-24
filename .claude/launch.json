@@ -6,6 +6,18 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["serve", "-p", "5173", "data/www"],
       "port": 5173
+    },
+    {
+      "name": "installer",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8000", "--bind", "127.0.0.1", "-d", "dist/site"],
+      "port": 8000
+    },
+    {
+      "name": "web-editor",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["emulators/throttle_server_emulator.py", "8001"],
+      "port": 8001
     }
   ]
 }
