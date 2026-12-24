@@ -3,7 +3,7 @@
     pip install fonttools brotli skia-pathops pillow
     python tools/build_icons.py [preview.png]
 
-writes  src/fonts/icons_18.c     function icons (LVGL, 18 px, 4 bpp: thin lines need the smoother edges)
+writes  src/fonts/icons_18.c     function icons and the battery (LVGL, 18 px, 4 bpp: thin lines need the smoother edges)
         src/fonts/icons_ui_14.c  menu symbols, then Overpass 15 for the text
         src/fonts/icons_ui_16.c  the same with Overpass 17
         data/www/icons.woff2     the same icons for the web editor
@@ -289,7 +289,6 @@ ALL = sorted(((cp, n, l, s) for _, g in ICONS for n, l, cp, s in g), key=lambda 
 assert len({i[0] for i in ALL}) == len({i[1] for i in ALL}) == len({i[2] for i in ALL}) == len(ALL), "duplicate codepoint, name or label"
 
 # Menu symbols that aren't function icons. The codepoints are LVGL's LV_SYMBOL_ ones, so its keyboard and pop-ups use these too.
-battery = box(.750, 4.500, 14.500, 9, 2) + S("M17 7.750v2.500")
 MENU = [
     (0xf00b, "list", dots([(2.500, 4), (2.500, 9), (2.500, 14)], 2) + S("M6.250 4h9.500M6.250 9h9.500M6.250 14h9.500", 1.6)),
     (0xf04b, "play", S("M5 3.250L14.250 9 5 14.750z", 1.6)),
@@ -299,11 +298,6 @@ MENU = [
     (0xf0c7, "save", S("M3 2h9l4 4v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM5.250 2.250v3.500h5.500V2.250M5 15.750v-5h8v5")),
     (0xf11c, "keyboard", box(.750, 3.750, 16.500, 10.500, 1.800) + dots([(4.500, 7.300), (7.500, 7.300), (10.500, 7.300), (13.500, 7.300)], 1.5) + S("M6 10.900h6")),
     (0xf1eb, "wifi", S("M1.750 7.250a10.500 10.500 0 0 1 14.500 0M4.700 10.700a6.300 6.300 0 0 1 8.600 0", 1.7) + C(9, 14.200, 1.500)),
-    (0xf240, "battery-4", battery + R(3, 6.750, 10, 4.500, .5)),
-    (0xf241, "battery-3", battery + R(3, 6.750, 7.500, 4.500, .5)),
-    (0xf242, "battery-2", battery + R(3, 6.750, 5, 4.500, .5)),
-    (0xf243, "battery-1", battery + R(3, 6.750, 2.500, 4.500, .5)),
-    (0xf244, "battery-0", battery),
     (0xf2ed, "bin", S("M2.750 4.500h12.500M6.500 4.250V2.250h5v2M4 4.750l.8 11h8.400l.8-11M7.500 8v4.500M10.500 8v4.500")),
     (0xf55a, "backspace", S("M6 3.750h9.250a1 1 0 0 1 1 1v8.500a1 1 0 0 1-1 1H6L1.500 9zM9 7l4 4M13 7l-4 4")),
     (0xf8a2, "enter", S("M15 4.500v5H3.250M6.500 6.250L3.250 9.500l3.250 3.250", 1.7)),
@@ -312,6 +306,13 @@ MENU = [
 MENU_SHARED = [0xf00c, 0xf00d, 0xf013, 0xf071, 0xf074, 0xf0e7, 0xf625]
 UI = sorted([(cp, n, n, s) for cp, n, s in MENU] + [i for i in ALL if i[0] in MENU_SHARED], key=lambda i: i[0])
 assert len({i[0] for i in UI}) == len(MENU) + len(MENU_SHARED)
+
+# The status bar's battery is in the 18 px font, to be as tall as the WiFi symbol beside it
+battery = box(0, 4, 16, 11, 2.500) + S("M17.250 8.250v2.500")
+STATUS = [(0xf240 + i, f"battery-{4 - i}", f"battery-{4 - i}", battery + R(2.750, 6.750, w, 5.500, .5) if w else battery)
+          for i, w in enumerate((10.500, 7.900, 5.250, 2.600, 0))]
+DEVICE = sorted(ALL + STATUS, key=lambda i: i[0])
+assert len({i[0] for i in DEVICE}) == len(DEVICE)
 
 
 # ---------------------------------------------------------------- output
@@ -420,7 +421,7 @@ def write_web():
 
 
 def preview(file, k=3, cols=12):
-    items = [(l, bitmap(s)) for _, g in ICONS for _, l, _, s in g] + [(n, bitmap(s)) for _, n, s in MENU]
+    items = [(l, bitmap(s)) for _, g in ICONS for _, l, _, s in g] + [(n, bitmap(s)) for _, n, s in MENU] + [(n, bitmap(s)) for _, n, _, s in STATUS]
     cw, ch = 118, 100
     im = Image.new("RGB", (cols * cw, -(-len(items) // cols) * ch), "#0f1216"); d = ImageDraw.Draw(im)
     for i, (l, m) in enumerate(items):
@@ -435,7 +436,7 @@ def preview(file, k=3, cols=12):
 
 
 if __name__ == "__main__":
-    size = write_device("icons_18", ALL, [bitmap(i[3], 18, 15) for i in ALL], 18, 4, 20)
+    size = write_device("icons_18", DEVICE, [bitmap(i[3], 18, 15) for i in DEVICE], 18, 4, 20)
     for px, line in ((14, 16), (16, 18)):       # line heights match the text font's (tools/build_fonts.py)
         size += write_device(f"icons_ui_{px}", UI, [bitmap(i[3], px, 15) for i in UI], px, 4, line, f"overpass_{px + 1}")
     write_web()

@@ -151,7 +151,7 @@ static void create_header_bar() {
     cs_wave       = lv_obj_get_child(make_dcc_waveform(header_bar), 0);
     wifi_label    = make_label(LV_SYMBOL_WIFI, &icons_ui_16, TC_ICON_INACTIVE);
     voltage_label = make_label("--", &overpass_13, TC_TEXT_SECONDARY);
-    power_label   = make_label(LV_SYMBOL_BATTERY_FULL, &icons_ui_16, TC_TEXT_PRIMARY);
+    power_label   = make_label(LV_SYMBOL_BATTERY_FULL, &icons_18, TC_TEXT_PRIMARY);
 }
 
 // Destroys and recreates the header bar so it picks up the current theme.

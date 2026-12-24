@@ -51,6 +51,9 @@ enum ThemeColor {
     TC_WARN,             // reverse, thrown, joined
     TC_DANGER_TEXT,      // red text and icons
     TC_DANGER_BG,        // dark/pale red panel
+    TC_LED_ON,          // status lights: brighter than the text colours
+    TC_LED_OFF,
+    TC_FN_ON,           // function button that is on; its icon is white
 
     TC_COUNT
 };
@@ -109,5 +112,11 @@ lv_obj_t* make_ui_btn(lv_obj_t* parent, const char* text, const lv_font_t* font)
 void style_key_matrix(lv_obj_t* matrix, ThemeColor key);
 // Rounded surface panel: no border, padding, shadow or scrolling.
 lv_obj_t* make_ui_panel(lv_obj_t* parent);
+
+// A pressed button grows this much on each side. Whatever holds buttons needs that
+// much space around them, or their frame is cut off.
+static constexpr int PRESS_GROW = 2;
+// For a container that fits its buttons exactly: lets them grow past its edge.
+void allow_press_grow(lv_obj_t* container);
 // Background / text style for plain containers, applied by the theme callback.
 void ui_apply_base_style(lv_obj_t* obj);

@@ -36,9 +36,11 @@ AccessoriesUI::AccessoriesUI(DCCEXProtocol& dccex, lv_obj_t* parent)
                         LV_EVENT_CLICKED, this);
 
     _list = lv_obj_create(_container);
-    lv_obj_set_width(_list, LV_PCT(100));
+    // Slightly wider than the row above, so its button has room to grow
+    lv_obj_set_width(_list, TFT_WIDTH - 2 * (SCREEN_MARGIN - PRESS_GROW));
+    lv_obj_set_style_margin_left(_list, -PRESS_GROW, 0);
     lv_obj_set_flex_grow(_list, 1);
-    lv_obj_set_style_pad_all(_list, 0, 0);
+    lv_obj_set_style_pad_all(_list, PRESS_GROW, 0);
     lv_obj_set_style_pad_row(_list, SCREEN_GAP, 0);
     lv_obj_set_style_border_width(_list, 0, 0);
     lv_obj_set_flex_flow(_list, LV_FLEX_FLOW_COLUMN);
@@ -105,6 +107,7 @@ void AccessoriesUI::openAddress() {
     lv_obj_set_flex_flow(_recents_cont, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_column(_recents_cont, us(4), 0);
     lv_obj_clear_flag(_recents_cont, LV_OBJ_FLAG_SCROLLABLE);
+    allow_press_grow(_recents_cont);
     rebuildRecents();
 
     // --- Throw / Close ---
@@ -117,6 +120,7 @@ void AccessoriesUI::openAddress() {
     lv_obj_set_flex_flow(action_cont, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(action_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_clear_flag(action_cont, LV_OBJ_FLAG_SCROLLABLE);
+    allow_press_grow(action_cont);
 
     _btn_throw = lv_btn_create(action_cont);
     lv_obj_set_flex_grow(_btn_throw, 1);

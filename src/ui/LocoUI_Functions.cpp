@@ -325,9 +325,16 @@ void LocoUI::openFunctionGrid() {
     const lv_style_selector_t ITEM         = LV_PART_ITEMS;
     lv_obj_set_style_text_font(_grid, icons ? &gridFont : &overpass_11, ITEM);
     lv_obj_set_style_text_align(_grid, LV_TEXT_ALIGN_CENTER, ITEM);
-    lv_obj_set_style_text_line_space(_grid, icons ? -6 : 0, ITEM);
+    // The icon font's lines are 20 px; three must fit in the CYD's 44 px buttons
+    lv_obj_set_style_text_line_space(_grid, !icons ? 0 : cellH < 48 ? -8 : -6, ITEM);
     style_key_matrix(_grid, TC_SURFACE);
     lv_obj_set_style_text_color(_grid, tc(TC_TEXT_SECONDARY), ITEM);
+    // On: solid blue, as on the Loco tab
+    for (int pressed : { 0, (int)LV_STATE_PRESSED }) {
+        const lv_style_selector_t on = (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_CHECKED | pressed;
+        lv_obj_set_style_bg_color(_grid, tc(TC_FN_ON), on);
+        lv_obj_set_style_text_color(_grid, lv_color_white(), on);
+    }
 
     lv_buttonmatrix_set_map(_grid, _gridMap.data());
     for (int i = 0; i < rows * COLS; i++) {

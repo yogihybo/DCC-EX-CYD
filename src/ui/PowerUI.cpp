@@ -26,6 +26,7 @@ static lv_obj_t* make_row(lv_obj_t* parent, int height) {
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
+    allow_press_grow(row);
     return row;
 }
 
@@ -132,8 +133,8 @@ PowerUI::~PowerUI() {
 }
 
 void PowerUI::updateStyles() {
-    const lv_color_t GREEN_FG = tc(TC_OK);
-    const lv_color_t RED_FG   = tc(TC_DANGER_TEXT);
+    const lv_color_t LED_ON  = tc(TC_LED_ON);
+    const lv_color_t LED_OFF = tc(TC_LED_OFF);
 
     auto set_btn = [&](lv_obj_t* btn, bool active, bool known, ThemeColor tone) {
         if (known && active) set_btn_tone(btn, tone);
@@ -148,9 +149,9 @@ void PowerUI::updateStyles() {
     set_btn(_btn_main_on,  _mainOn,  _mainKnown, TC_OK);
     set_btn(_btn_main_off, !_mainOn, _mainKnown, TC_DANGER_TEXT);
     if (_mainKnown) {
-        lv_obj_set_style_bg_color(_dot_main, _mainOn ? GREEN_FG : RED_FG, 0);
+        lv_obj_set_style_bg_color(_dot_main, _mainOn ? LED_ON : LED_OFF, 0);
         lv_label_set_text(_lbl_main_status, _mainOn ? "ON" : "OFF");
-        lv_obj_set_style_text_color(_lbl_main_status, _mainOn ? GREEN_FG : RED_FG, 0);
+        lv_obj_set_style_text_color(_lbl_main_status, _mainOn ? LED_ON : LED_OFF, 0);
     } else {
         lv_obj_set_style_bg_color(_dot_main, grey, 0);
         lv_label_set_text(_lbl_main_status, "UNKNOWN");
@@ -161,9 +162,9 @@ void PowerUI::updateStyles() {
     set_btn(_btn_prog_on,  _progOn,  _progKnown, TC_OK);
     set_btn(_btn_prog_off, !_progOn, _progKnown, TC_DANGER_TEXT);
     if (_progKnown) {
-        lv_obj_set_style_bg_color(_dot_prog, _progOn ? GREEN_FG : RED_FG, 0);
+        lv_obj_set_style_bg_color(_dot_prog, _progOn ? LED_ON : LED_OFF, 0);
         lv_label_set_text(_lbl_prog_status, _progOn ? "ON" : "OFF");
-        lv_obj_set_style_text_color(_lbl_prog_status, _progOn ? GREEN_FG : RED_FG, 0);
+        lv_obj_set_style_text_color(_lbl_prog_status, _progOn ? LED_ON : LED_OFF, 0);
     } else {
         lv_obj_set_style_bg_color(_dot_prog, grey, 0);
         lv_label_set_text(_lbl_prog_status, "UNKNOWN");

@@ -38,6 +38,9 @@ static const uint32_t DARK[TC_COUNT] = {
     /* TC_WARN             */ 0xd6a663,
     /* TC_DANGER_TEXT      */ 0xde928c,
     /* TC_DANGER_BG        */ 0x3a1a1d,
+    /* TC_LED_ON           */ 0x21d75a,
+    /* TC_LED_OFF          */ 0xff453a,
+    /* TC_FN_ON            */ 0x2971c5,
 };
 
 static const uint32_t LIGHT[TC_COUNT] = {
@@ -73,6 +76,9 @@ static const uint32_t LIGHT[TC_COUNT] = {
     /* TC_WARN             */ 0x8c5d21,
     /* TC_DANGER_TEXT      */ 0x9c3431,
     /* TC_DANGER_BG        */ 0xfbe3e3,
+    /* TC_LED_ON           */ 0x108239,
+    /* TC_LED_OFF          */ 0xd62821,
+    /* TC_FN_ON            */ 0x2971c5,
 };
 
 const lv_font_t* ui_font_default() {
@@ -144,8 +150,9 @@ void ui_styles_refresh() {
     lv_style_set_border_color(&st_btn_pressed, tc(TC_ACCENT));
     lv_style_set_border_width(&st_btn_pressed, 2);
 
-    lv_style_set_bg_color(&st_btn_checked, tc_tint(TC_ACCENT));
-    lv_style_set_text_color(&st_btn_checked, tc(TC_BADGE_FG));
+    // Function buttons that are on: solid, so they stand out on a pale panel too
+    lv_style_set_bg_color(&st_btn_checked, tc(TC_FN_ON));
+    lv_style_set_text_color(&st_btn_checked, lv_color_white());
     lv_style_set_border_color(&st_btn_checked, tc(TC_ACCENT));
     lv_style_set_border_width(&st_btn_checked, 1);
 
@@ -207,6 +214,7 @@ lv_obj_t* make_ui_btn(lv_obj_t* parent, const char* text, const lv_font_t* font)
     lv_obj_add_style(btn, &st_btn, 0);
     lv_obj_add_style(btn, &st_btn_checked, LV_STATE_CHECKED);
     lv_obj_add_style(btn, &st_btn_pressed, LV_STATE_PRESSED);
+    lv_obj_add_style(btn, &st_btn_checked, (lv_style_selector_t)LV_STATE_CHECKED | LV_STATE_PRESSED); // a horn being held
     lv_obj_add_style(btn, &st_btn_disabled, LV_STATE_DISABLED);
     lv_obj_t* lbl = lv_label_create(btn);
     lv_obj_set_style_text_align(lbl, LV_TEXT_ALIGN_CENTER, 0);
@@ -236,6 +244,15 @@ void style_key_matrix(lv_obj_t* m, ThemeColor key) {
     lv_obj_set_style_bg_color(m, tc(TC_SURFACE), ITEM_DISABLED);
     lv_obj_set_style_text_color(m, tc(TC_ICON_INACTIVE), ITEM_DISABLED);
     lv_obj_set_style_recolor_opa(m, LV_OPA_TRANSP, ITEM_DISABLED);
+}
+
+void allow_press_grow(lv_obj_t* container) {
+    lv_obj_add_flag(container, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+    // Children may only overflow into the space the container itself draws in
+    lv_obj_add_event_cb(container, [](lv_event_t* e) {
+        lv_event_set_ext_draw_size(e, PRESS_GROW);
+    }, LV_EVENT_REFR_EXT_DRAW_SIZE, nullptr);
+    lv_obj_refresh_ext_draw_size(container);
 }
 
 lv_obj_t* make_ui_panel(lv_obj_t* parent) {

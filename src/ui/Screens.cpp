@@ -2,6 +2,9 @@
 
 static constexpr int KEYBOARD_H = TFT_HEIGHT >= 480 ? 200 : 140;
 
+// The body starts a little higher than its content, so the top row can grow
+static constexpr int BODY_H = SCREEN_BODY_H + PRESS_GROW;
+
 // ── Screen ───────────────────────────────────────────────────────────────────
 
 static void plain(lv_obj_t* obj) {
@@ -38,8 +41,9 @@ Screen make_screen(const char* title, lv_event_cb_t onBack, void* user) {
 
     s.body = lv_obj_create(s.root);
     plain(s.body);
-    lv_obj_set_pos(s.body, 0, SCREEN_BODY_Y);
-    lv_obj_set_size(s.body, LV_PCT(100), SCREEN_BODY_H);
+    lv_obj_set_pos(s.body, 0, SCREEN_BODY_Y - PRESS_GROW);
+    lv_obj_set_size(s.body, LV_PCT(100), BODY_H);
+    lv_obj_set_style_pad_top(s.body, PRESS_GROW, 0);
     lv_obj_set_style_pad_hor(s.body, m, 0);
     lv_obj_set_style_pad_bottom(s.body, m, 0);
     lv_obj_set_style_pad_row(s.body, SCREEN_GAP, 0);
@@ -135,6 +139,7 @@ lv_obj_t* make_btn_row(lv_obj_t* parent, int height) {
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
+    allow_press_grow(row);
     return row;
 }
 
@@ -154,7 +159,7 @@ static void text_input_cb(lv_event_t* e) {
             }
             lv_keyboard_set_textarea(kb, ta);
             lv_obj_clear_flag(kb, LV_OBJ_FLAG_HIDDEN);
-            lv_obj_set_height(body, SCREEN_BODY_H - KEYBOARD_H);
+            lv_obj_set_height(body, BODY_H - KEYBOARD_H);
             lv_obj_update_layout(body);
             lv_obj_scroll_to_view_recursive(ta, LV_ANIM_OFF);
             break;
@@ -166,7 +171,7 @@ static void text_input_cb(lv_event_t* e) {
                 lv_obj_add_flag(kb, LV_OBJ_FLAG_HIDDEN);
             }
             lv_obj_clear_state(ta, LV_STATE_FOCUSED);
-            lv_obj_set_height(body, SCREEN_BODY_H);
+            lv_obj_set_height(body, BODY_H);
             break;
         default: break;
     }
