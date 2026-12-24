@@ -65,10 +65,8 @@ class LocoUI : public UIView {
     static constexpr uint32_t STATE_TIMEOUT_MS = 1000;
 
     lv_obj_t* _container = nullptr;
-    lv_obj_t* _selectionMenu = nullptr;
-    lv_obj_t* _nameMenu = nullptr;
-    lv_obj_t* _keyboard = nullptr;
-    lv_obj_t* _textarea = nullptr;
+    ConsistUI* _consistUI = nullptr;   // the consist screens, if open
+    lv_obj_t* _menu = nullptr;         // the open Select loco screen, if any
 
     lv_obj_t* _speedArc = nullptr;     // ring, and the touch target for setting speed
     lv_obj_t* _speedScale = nullptr;   // ticks, numbers and needle
@@ -87,7 +85,6 @@ class LocoUI : public UIView {
     // All functions screen; exists only while open
     lv_obj_t* _gridScreen = nullptr;
     lv_obj_t* _grid = nullptr;
-    lv_obj_t* _gridInfo = nullptr;
     std::vector<String> _gridText;
     std::vector<const char*> _gridMap;
     int _gridDown = -1;
@@ -123,30 +120,17 @@ class LocoUI : public UIView {
     void openFunctionGrid();
     void closeFunctionGrid();
 
-    // Selection (LocoUI_Selection.cpp)
-    void buildSelectionMenu();
-    void openSelectionMenu();
-    void showKeypad();
-    void hideKeypad();
-
-    static void addr_btn_event_cb(lv_event_t * e);
-    static void kb_event_cb(lv_event_t * e);
-
-    static void open_selection_event_cb(lv_event_t * e);
-    static void close_selection_event_cb(lv_event_t * e);
-
-    static void name_btn_event_cb(lv_event_t * e);
-    static void close_name_menu_event_cb(lv_event_t * e);
-    static void loco_selected_event_cb(lv_event_t * e);
-
-    static void recent_loco_event_cb(lv_event_t * e);
-
-    static void group_btn_event_cb(lv_event_t * e);
-    static void group_selected_event_cb(lv_event_t * e);
-
-    static void consist_btn_event_cb(lv_event_t * e);
-
-    static void release_btn_event_cb(lv_event_t * e);
+    // Selection (LocoUI_Selection.cpp). One screen at a time; Back goes up a level.
+    void openSelect();
+    void openAddress();
+    void openNames();
+    void openGroups();
+    void openGroup(int index);
+    void openConsists();
+    void closeMenu();
+    void releaseLoco();
+    void refreshSoon();
+    void addLocoRow(lv_obj_t* list, uint16_t address, const char* name);
 
     static void nav_btn_event_cb(lv_event_t * e);
     static void dir_btn_event_cb(lv_event_t * e);
@@ -159,6 +143,8 @@ class LocoUI : public UIView {
   public:
     LocoUI(DCCEXProtocol& dccex, Locos& locos, lv_obj_t* parent);
     ~LocoUI() override;
+
+    void selectLoco(uint16_t address);
 
     void nudgeSpeed(int delta);
     void onLocoUpdate(Loco* loco);

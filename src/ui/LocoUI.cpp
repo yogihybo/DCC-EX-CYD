@@ -27,9 +27,11 @@ LocoUI::LocoUI(DCCEXProtocol& dccex, Locos& locos, lv_obj_t* parent)
 
 LocoUI::~LocoUI() {
     closeFunctionGrid();
+    closeMenu();
+    delete _consistUI;
     delete _activeLoco;
     _activeLoco = nullptr;
-    if (_container) lv_obj_del(_container);   // takes the keypad and menus with it
+    if (_container) lv_obj_del(_container);
 }
 
 // Rebuilds the tab for whichever loco or consist is now current.
@@ -43,10 +45,10 @@ void LocoUI::refresh() {
     if (_lastLocalSpeedMs && millis() - _lastLocalSpeedMs < 500) sendNow(_loco.speed);
     _lastLocalSpeedMs = 0;
 
+    closeMenu();
     lv_obj_clean(_container);
     _fnButtons.clear();
     _fns.clear();
-    _selectionMenu = _nameMenu = _keyboard = _textarea = nullptr;
     _speedArc = _speedScale = _speedLabel = _stateLabel = nullptr;
     _dirBtn[0] = _dirBtn[1] = _stopBtn = _fnBadge = _toast = _offlinePanel = nullptr;
     _groupsDoc.reset();
@@ -139,6 +141,7 @@ void LocoUI::setConnected(bool connected) {
         requestState();
     } else {
         closeFunctionGrid();
+        closeMenu(); // so the warning can be seen
         showOfflinePanel();
     }
 }
@@ -219,8 +222,6 @@ void LocoUI::showSpeed() {
     lv_obj_set_style_border_width(_stopBtn, _stopped ? 2 : 0, 0);
     lv_obj_set_style_text_color(_stopBtn, _stopped ? tc(TC_DANGER_TEXT) : lv_color_white(), 0);
 
-    if (_gridInfo)
-        lv_label_set_text_fmt(_gridInfo, _loco.speed ? "%d at speed %d" : "%d stopped", _loco.address, _loco.speed);
     showDirection();
 }
 
@@ -321,7 +322,9 @@ void LocoUI::buildControlScreen() {
     lv_obj_set_size(addrBtn, midW, LAYOUT.addrH);
     lv_obj_set_pos(addrBtn, midX, LAYOUT.addrY);
     lv_obj_set_style_bg_color(addrBtn, tc(TC_SURFACE), 0);
-    lv_obj_add_event_cb(addrBtn, open_selection_event_cb, LV_EVENT_CLICKED, this);
+    lv_obj_add_event_cb(addrBtn, [](lv_event_t* e) {
+        ((LocoUI*)lv_event_get_user_data(e))->openSelect();
+    }, LV_EVENT_CLICKED, this);
     lv_obj_t* addrLabel = lv_obj_get_child(addrBtn, 0);
 
     if (!haveLoco) {

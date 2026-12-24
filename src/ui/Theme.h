@@ -30,11 +30,6 @@ enum ThemeColor {
     TC_BADGE_FG,         // info badge foreground
     TC_TEAL_BG,          // blue-tinted surface (CV shortcuts, write button)
 
-    // Overlays / modals
-    TC_OVERLAY_BG,       // msgbox / popup background
-    TC_OVERLAY_BORDER,   // msgbox border
-    TC_OVERLAY_TEXT,     // msgbox body text
-
     // Danger / destructive actions
     TC_DANGER,           // STOP
 
@@ -91,11 +86,6 @@ LV_FONT_DECLARE(icons_ui_16);
 // Returns the lv_color_t for the given token under the current theme.
 lv_color_t tc(ThemeColor color);
 
-// Creates a button with the danger style (red bg, white text, no shadow).
-// Returns the button object; label is a child accessible via lv_obj_get_child(btn, 0).
-// Red is only for stop, off, delete and errors; use make_nav_btn for Back and Close.
-lv_obj_t* make_danger_btn(lv_obj_t* parent, const char* label);
-lv_obj_t* make_nav_btn(lv_obj_t* parent, const char* label);
 void set_btn_color(lv_obj_t* btn, lv_color_t bg, lv_color_t text);
 // A button that is on or coloured: dark tint, thin edge and text in the same
 // colour. Solid colour is kept for STOP. tone: TC_ACCENT, TC_OK, TC_WARN, TC_DANGER_TEXT.
@@ -108,6 +98,8 @@ lv_color_t tc_tint(ThemeColor tone);
 void ui_styles_refresh();
 // Flat rounded button with pressed / checked (accent) / disabled looks.
 lv_obj_t* make_ui_btn(lv_obj_t* parent, const char* text, const lv_font_t* font);
+// Colours of a button matrix drawn like our buttons: checked = on (blue tint).
+void style_key_matrix(lv_obj_t* matrix, ThemeColor key);
 // Rounded surface panel: no border, padding, shadow or scrolling.
 lv_obj_t* make_ui_panel(lv_obj_t* parent);
 // Background / text style for plain containers, applied by the theme callback.

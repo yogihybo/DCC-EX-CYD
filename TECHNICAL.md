@@ -69,7 +69,9 @@ DCC-EX-CYD/
 │   │   ├── AboutUI.*       # About screen: version, memory, connection
 │   │   ├── ConsistUI.*     # Consist-builder overlay (launched from LocoUI)
 │   │   ├── CalibrationUI.* # Touch calibration wizard
-│   │   ├── ProgramUI.*     # CV read/write programming track screen
+│   │   ├── ProgramUI.*     # Loco programming: read, change and write a loco
+│   │   ├── Screens.*       # Shared sub-menu screen, pop-up and keypad
+│   │   ├── SavedLocos.*    # Adds, renames and moves /locos files
 │   │   ├── WiFiUI.*        # WiFi scan / credential entry overlay
 │   │   ├── logo.*          # Boot splash image (LVGL image descriptor)
 │   │   └── LVGL_Layouts.h  # (see above)
@@ -260,7 +262,7 @@ The Loco tab, split by job:
 |------|-------|
 | `LocoUI.cpp` | Loco state, driving, STOP, connection handling, layout |
 | `LocoUI_Gauge.cpp` | The speed dial |
-| `LocoUI_Functions.cpp` | Loading functions, the buttons on the tab, and the All functions screen |
+| `LocoUI_Functions.cpp` | Loading functions, the buttons on the tab, and the Functions screen |
 | `LocoUI_Selection.cpp` | Choosing a loco by address, name, group, consist or recent |
 
 - **Positions** come from the `LAYOUT` constants in `LocoUI.h`, one set per board.
@@ -268,7 +270,7 @@ The Loco tab, split by job:
 - **Taking over a loco** only reads its state. Speed changes are ignored until its current speed is known.
 - **Local hold:** speed updates from the Command Station are ignored for a moment after a local change (`SPEED_LOCAL_HOLD_MS`), so the dial doesn't jump back.
 - **Offline:** `setConnected(false)` covers the tab. A while-held function released while offline is sent on reconnect.
-- **All functions** draws every function with one button matrix, only while open, to save memory.
+- **Functions** draws every function with one button matrix, only while open, to save memory.
 
 Key public methods: `nudgeSpeed(delta)` (encoder), `onLocoUpdate(Loco*)` and `onConsistUpdate(int, CSConsist*)` (from `AppDelegate`).
 
@@ -282,7 +284,18 @@ Main and programming track power, and joining them. The state changes as soon as
 The Set tab: Programming, Throttle, Storage, Connections and About. **Throttle programming** fires `THROTTLE_PROGRAM_ENTER` / `THROTTLE_PROGRAM_EXIT`, and `main.cpp` deletes and rebuilds the main tabs to free memory for the web server. Owns the `ProgramUI`; `getProgramUI()` lets `AppDelegate` pass on CV results.
 
 #### `ProgramUI.h / .cpp`
-Reads and writes addresses, CV bytes and CV bits on the programming track, with shortcuts for common CVs and ACK tuning under Advanced. After reading a CV it offers to write a new value. Reading a bit reads the whole CV and picks the bit out. A command with no reply times out.
+Reads a loco on the programming track, shows its settings by name, writes only what changed and reads it back. Also single CVs, decoder reset and ACK tuning.
+
+- **Jobs:** a job is a list of commands sent one at a time, each after the last reply. A failed command is tried once more; no reply at all ends the job after 20 seconds.
+- **CV 29** is read again just before it's written, because writing an address changes it. Only bits 0 to 2 are altered. If bit 4 (speed table) is on, middle and top speed are locked.
+- **Main track:** writes only, with no replies.
+- **Drive** calls `SettingsUI::onDrive`, set in `main.cpp`.
+
+#### `SavedLocos.h / .cpp`
+Adds or renames a loco's file in `/locos`, keeping its functions, and moves it (and its place in groups) to a new address. Files are written to a temporary name first.
+
+#### `Screens.h / .cpp`
+What every sub-menu is made from: `make_screen()` (back arrow, title, optional button), `make_popup()` for short questions, and `open_keypad()` for all number entry. Delete a screen's `root` to close it.
 
 #### `CalibrationUI.h / .cpp`
 Step-by-step touch calibration. Saves new `TouchCal` values to `Settings`.
@@ -291,7 +304,7 @@ Step-by-step touch calibration. Saves new `TouchCal` values to `Settings`.
 WiFi and Command Station details, plus the access point's name and password. A server name without a dot is looked up as `<name>.local`. The throttle itself is `dcc-ex-cyd.local`.
 
 #### `ConsistUI.h / .cpp`
-Lists, edits, saves and drives consists. Opened from the loco menu; it deletes itself on Close or Drive.
+Lists, edits, saves and drives consists. Opened from the loco menu; it deletes itself on Back or Drive.
 
 #### `AboutUI.h / .cpp`
 Version, free memory, connection, SD card and Command Station details.

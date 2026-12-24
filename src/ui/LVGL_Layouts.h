@@ -35,6 +35,8 @@ void rebuild_header_bar();
 // Called at boot and again after exiting Throttle Programming mode.
 void create_main_ui();
 
+// Called by make_screen(): a sub-menu now covers, or uncovers, the tabs
+void header_screen_opened(bool opened);
 void set_header_loco_count(int count);
 void set_header_loco(uint16_t address, int speed, bool forward);
 void set_header_wifi_status(bool connected, int rssi);

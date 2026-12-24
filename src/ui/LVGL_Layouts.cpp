@@ -105,9 +105,11 @@ void apply_theme() {
 // current loco is doing.
 static struct { int count = 0; uint16_t address = 0; int speed = 0; bool forward = true; } header_loco;
 
+static int open_screens = 0;
+
 static void render_header_loco() {
     if (!loco_label) return;
-    bool onLocoTab = !main_tabview || lv_tabview_get_tab_act(main_tabview) == 0;
+    bool onLocoTab = open_screens == 0 && (!main_tabview || lv_tabview_get_tab_act(main_tabview) == 0);
     if (header_loco.address == 0)
         lv_label_set_text(loco_label, "No loco");
     else if (onLocoTab)
@@ -261,6 +263,11 @@ void create_main_ui() {
     lv_obj_set_style_pad_all(acc_tab, 0, 0);
     lv_obj_set_style_pad_all(pwr_tab, 0, 0);
     lv_obj_set_style_pad_all(set_tab, 0, 0);
+}
+
+void header_screen_opened(bool opened) {
+    open_screens += opened ? 1 : -1;
+    render_header_loco();
 }
 
 void set_header_loco_count(int count) {

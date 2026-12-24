@@ -1,7 +1,7 @@
 #include "ConsistUI.h"
 #include "Theme.h"
 #include <Settings.h>
-
+#include <StreamUtils.h>
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -19,7 +19,8 @@ static String locoName(int address) {
     if (fs.exists(path)) {
         fs::File f = fs.open(path);
         StaticJsonDocument<128> doc;
-        if (deserializeJson(doc, f) == DeserializationError::Ok && doc.containsKey("name"))
+        ReadBufferingStream buffered(f, 64);
+        if (deserializeJson(doc, buffered) == DeserializationError::Ok && doc.containsKey("name"))
             return doc["name"].as<const char*>();
         f.close();
     }
@@ -28,74 +29,28 @@ static String locoName(int address) {
 
 // ── constructor / destructor ──────────────────────────────────────────────────
 
-ConsistUI::ConsistUI(DCCEXProtocol& dccex, lv_obj_t* parent, DriveCallback onDrive)
-    : _dccex(dccex), _onDrive(std::move(onDrive)) {
-
-    _container = lv_obj_create(parent);
-    lv_obj_set_size(_container, LV_PCT(100), LV_PCT(100));
-    lv_obj_set_style_pad_all(_container, 0, 0);
-    lv_obj_set_style_border_width(_container, 0, 0);
-    lv_obj_set_style_bg_opa(_container, LV_OPA_COVER, 0);
-    lv_obj_clear_flag(_container, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_flex_flow(_container, LV_FLEX_FLOW_COLUMN);
-
-    // Header — fixed height; flex gives the rest to _content
-    lv_obj_t* header = lv_obj_create(_container);
-    lv_obj_set_width(header, LV_PCT(100));
-    lv_obj_set_height(header, us(50));
-    lv_obj_set_style_pad_all(header, 0, 0);
-    lv_obj_set_style_border_width(header, 0, 0);
-    lv_obj_clear_flag(header, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_flex_grow(header, 0);
-
-    lv_obj_t* title = lv_label_create(header);
-    lv_label_set_text(title, "Consists");
-    lv_obj_align(title, LV_ALIGN_LEFT_MID, us(10), 0);
-
-    lv_obj_t* close_btn = make_nav_btn(header, "Close");
-    lv_obj_align(close_btn, LV_ALIGN_RIGHT_MID, us(-10), 0);
-    lv_obj_add_event_cb(close_btn, close_btn_cb, LV_EVENT_CLICKED, this);
-
+ConsistUI::ConsistUI(DCCEXProtocol& dccex, DriveCallback onDrive, std::function<void()> onBack)
+    : _dccex(dccex), _onDrive(std::move(onDrive)), _onBack(std::move(onBack)) {
     _showList();
 }
 
 ConsistUI::~ConsistUI() {
-    if (_container) lv_obj_del(_container);
+    close_screen(_popup);
+    close_screen(_screen.root);
 }
 
 // ── state renderers ───────────────────────────────────────────────────────────
 
-void ConsistUI::_clearContent() {
-    if (_content) { lv_obj_del(_content); _content = nullptr; }
-    _keyboard = nullptr;
-    _addrTextarea = nullptr;
-}
-
 void ConsistUI::_showList() {
-    _clearContent();
+    close_screen(_screen.root);
     _editLeadAddr = -1;
     _members.clear();
     _editName = "";
+    _changed = false;
 
-    _content = lv_obj_create(_container);
-    lv_obj_set_width(_content, LV_PCT(100));
-    lv_obj_set_flex_grow(_content, 1);
-    lv_obj_set_style_pad_all(_content, us(5), 0);
-    lv_obj_set_style_border_width(_content, 0, 0);
-    lv_obj_set_flex_flow(_content, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(_content, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_row(_content, us(4), 0);
-
-    // New consist button
-    lv_obj_t* new_btn = lv_btn_create(_content);
-    lv_obj_set_width(new_btn, LV_PCT(100));
-    lv_obj_set_height(new_btn, us(38));
+    _screen = make_screen("By consist", list_back_cb, this);
+    lv_obj_t* new_btn = make_wide_btn(_screen.body, "+ New consist", new_consist_cb, this);
     set_btn_tone(new_btn, TC_ACCENT);
-    lv_obj_set_style_shadow_width(new_btn, 0, 0);
-    lv_obj_t* new_lbl = lv_label_create(new_btn);
-    lv_label_set_text(new_lbl, "+ New Consist");
-    lv_obj_center(new_lbl);
-    lv_obj_add_event_cb(new_btn, new_consist_cb, LV_EVENT_CLICKED, this);
 
     // Saved consists
     fs::FS& fs = Settings.getFS();
@@ -105,18 +60,16 @@ void ConsistUI::_showList() {
         while (fs::File f = dir.openNextFile()) {
             if (!f.isDirectory() && String(f.name()).endsWith(".json")) {
                 StaticJsonDocument<512> doc;
-                if (deserializeJson(doc, f) == DeserializationError::Ok) {
+                ReadBufferingStream buffered(f, 64);
+                if (deserializeJson(doc, buffered) == DeserializationError::Ok) {
                     String name = doc["name"] | String(f.name());
                     int memberCount = doc["members"].size();
 
-                    lv_obj_t* row = lv_obj_create(_content);
-                    lv_obj_set_width(row, LV_PCT(100));
-                    lv_obj_set_height(row, us(38));
-                    lv_obj_set_style_pad_ver(row, us(4), 0);
-                    lv_obj_set_style_pad_hor(row, us(2), 0);
-                    lv_obj_set_style_pad_column(row, us(4), 0);
-                    lv_obj_set_style_border_width(row, 0, 0);
-                    lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
+                    lv_obj_t* row = make_ui_panel(_screen.body);
+                    lv_obj_set_size(row, LV_PCT(100), SCREEN_ROW + 6);
+                    lv_obj_set_style_pad_left(row, 10, 0);
+                    lv_obj_set_style_pad_right(row, 3, 0);
+                    lv_obj_set_style_pad_column(row, 5, 0);
                     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
                     lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
@@ -134,28 +87,17 @@ void ConsistUI::_showList() {
                     // Store lead address from first member
                     int leadAddr = doc["members"][0]["address"] | -1;
 
-                    // Throttle button (drive)
-                    lv_obj_t* drv_btn = lv_btn_create(row);
-                    lv_obj_set_size(drv_btn, us(34), us(30));
-                    lv_obj_set_style_shadow_width(drv_btn, 0, 0);
-                    set_btn_tone(drv_btn, TC_ACCENT);
-                    lv_obj_t* drv_lbl = lv_label_create(drv_btn);
-                    lv_label_set_text(drv_lbl, "\xEF\x98\xA5");  // loco/throttle icon (U+F625)
-                    lv_obj_set_style_text_font(drv_lbl, &icons_ui_16, 0);
-                    lv_obj_center(drv_lbl);
-                    lv_obj_set_user_data(drv_btn, (void*)(intptr_t)leadAddr);
-                    lv_obj_add_event_cb(drv_btn, consist_drive_cb, LV_EVENT_CLICKED, this);
-
-                    // Settings button (edit)
-                    lv_obj_t* set_btn = lv_btn_create(row);
-                    lv_obj_set_size(set_btn, us(34), us(30));
-                    lv_obj_set_style_shadow_width(set_btn, 0, 0);
-                    set_btn_color(set_btn, tc(TC_SURFACE_RAISED), tc(TC_TEXT_PRIMARY));
-                    lv_obj_t* set_lbl = lv_label_create(set_btn);
-                    lv_label_set_text(set_lbl, LV_SYMBOL_SETTINGS);
-                    lv_obj_center(set_lbl);
-                    lv_obj_set_user_data(set_btn, (void*)(intptr_t)leadAddr);
-                    lv_obj_add_event_cb(set_btn, consist_item_cb, LV_EVENT_CLICKED, this);
+                    auto add_btn = [&](const char* icon, lv_event_cb_t cb) {
+                        lv_obj_t* btn = make_ui_btn(row, icon, &icons_ui_16);
+                        lv_obj_set_size(btn, SCREEN_ROW, SCREEN_ROW);
+                        lv_obj_set_user_data(btn, (void*)(intptr_t)leadAddr);
+                        lv_obj_add_event_cb(btn, cb, LV_EVENT_CLICKED, this);
+                        return btn;
+                    };
+                    add_btn(LV_SYMBOL_SETTINGS, consist_item_cb);
+                    lv_obj_t* drv_btn = add_btn("\xEF\x98\xA5", consist_drive_cb); // speedo icon (U+F625)
+                    if (memberCount < 2) lv_obj_add_state(drv_btn, LV_STATE_DISABLED);
+                    else                 set_btn_tone(drv_btn, TC_ACCENT);
                 }
                 f.close();
             }
@@ -177,215 +119,104 @@ void ConsistUI::_rebuildMemberRows(lv_obj_t* list) {
         const MemberData& m = _members[i];
         String name = locoName(m.address);
 
-        lv_obj_t* row = lv_obj_create(list);
-        lv_obj_set_width(row, LV_PCT(100));
-        lv_obj_set_height(row, us(38));
-        lv_obj_set_style_pad_all(row, us(3), 0);
-        lv_obj_set_style_border_width(row, 0, 0);
-        lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_t* row = make_btn_row(list, SCREEN_ROW);
         lv_obj_set_user_data(row, (void*)(intptr_t)(i + 1)); // non-null tag
 
-        // Address + name
-        char rank[4];
-        if (i == 0) rank[0] = 'L', rank[1] = '\0';
-        else snprintf(rank, sizeof(rank), "%d", i + 1);
+        // The lead loco comes first, and is in blue as on the Loco tab
         lv_obj_t* lbl = lv_label_create(row);
-        if (name.isEmpty())
-            lv_label_set_text_fmt(lbl, "[%s] %d", rank, m.address);
-        else
-            lv_label_set_text_fmt(lbl, "[%s] %d %s", rank, m.address, name.c_str());
-        lv_obj_align(lbl, LV_ALIGN_LEFT_MID, 0, 0);
-        lv_label_set_long_mode(lbl, LV_LABEL_LONG_CLIP);
-        lv_obj_set_width(lbl, us(110));
+        if (name.isEmpty()) lv_label_set_text_fmt(lbl, "%d", m.address);
+        else                lv_label_set_text_fmt(lbl, "%d  %s", m.address, name.c_str());
+        lv_label_set_long_mode(lbl, LV_LABEL_LONG_DOT);
+        lv_obj_set_height(lbl, lv_font_get_line_height(ui_font_default()));
+        lv_obj_set_flex_grow(lbl, 1);
+        if (i == 0) lv_obj_set_style_text_color(lbl, tc(TC_ACCENT), 0);
 
-        // Direction toggle
-        lv_obj_t* dir_btn = lv_btn_create(row);
-        lv_obj_set_size(dir_btn, us(44), us(28));
-        lv_obj_set_style_shadow_width(dir_btn, 0, 0);
-        lv_obj_align(dir_btn, LV_ALIGN_RIGHT_MID, us(-48), 0);
+        lv_obj_t* dir_btn = make_ui_btn(row, m.reversed ? "REV" : "FWD", &lv_font_montserrat_10);
+        lv_obj_set_size(dir_btn, us(38), SCREEN_ROW - 4);
         set_btn_tone(dir_btn, m.reversed ? TC_WARN : TC_ACCENT);
-        lv_obj_t* dir_lbl = lv_label_create(dir_btn);
-        lv_label_set_text(dir_lbl, m.reversed ? "REV" : "FWD");
-        lv_obj_set_style_text_font(dir_lbl, &lv_font_montserrat_10, 0);
-        lv_obj_center(dir_lbl);
         lv_obj_set_user_data(dir_btn, (void*)(intptr_t)i);
         lv_obj_add_event_cb(dir_btn, toggle_reversed_cb, LV_EVENT_CLICKED, this);
 
-        // Remove button (not for lead loco)
-        lv_obj_t* rem_btn = make_nav_btn(row, LV_SYMBOL_TRASH);
-        lv_obj_set_style_text_color(rem_btn, tc(TC_DANGER_TEXT), 0);
-        lv_obj_set_size(rem_btn, us(38), us(28));
-        lv_obj_align(rem_btn, LV_ALIGN_RIGHT_MID, 0, 0);
+        lv_obj_t* rem_btn = make_ui_btn(row, LV_SYMBOL_TRASH, &icons_ui_16);
+        lv_obj_set_size(rem_btn, SCREEN_ROW - 4, SCREEN_ROW - 4);
         lv_obj_set_user_data(rem_btn, (void*)(intptr_t)i);
         lv_obj_add_event_cb(rem_btn, remove_member_cb, LV_EVENT_CLICKED, this);
         if (i == 0) lv_obj_add_state(rem_btn, LV_STATE_DISABLED); // lead can't be removed
+        else        lv_obj_set_style_text_color(rem_btn, tc(TC_DANGER_TEXT), 0);
     }
 }
 
 void ConsistUI::_showEditor() {
-    _clearContent();
+    close_screen(_screen.root);
+    _screen = make_screen(_editLeadAddr == -1 ? "New consist" : "Edit consist", editor_back_cb, this);
+    lv_obj_clear_flag(_screen.body, LV_OBJ_FLAG_SCROLLABLE); // the member list scrolls instead
 
-    _content = lv_obj_create(_container);
-    lv_obj_set_width(_content, LV_PCT(100));
-    lv_obj_set_flex_grow(_content, 1);
-    lv_obj_set_style_pad_all(_content, us(5), 0);
-    lv_obj_set_style_border_width(_content, 0, 0);
-    lv_obj_set_flex_flow(_content, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(_content, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_row(_content, us(3), 0);
+    _saveBtn = screen_action(_screen, "Save", save_btn_cb, this);
+    if (_changed) set_btn_tone(_saveBtn, TC_ACCENT);
 
-    // Name field
-    lv_obj_t* name_row = lv_obj_create(_content);
-    lv_obj_set_width(name_row, LV_PCT(100));
-    lv_obj_set_height(name_row, us(36));
-    lv_obj_set_style_pad_all(name_row, us(3), 0);
-    lv_obj_set_style_border_width(name_row, 0, 0);
-    lv_obj_clear_flag(name_row, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_user_data(name_row, nullptr);
-
-    lv_obj_t* name_lbl = lv_label_create(name_row);
-    lv_label_set_text(name_lbl, "Name:");
-    lv_obj_align(name_lbl, LV_ALIGN_LEFT_MID, 0, 0);
-
-    lv_obj_t* name_ta = lv_textarea_create(name_row);
-    lv_obj_set_size(name_ta, us(150), us(30));
-    lv_obj_align(name_ta, LV_ALIGN_RIGHT_MID, 0, 0);
+    if (_editName.isEmpty()) _editName = "New consist";
+    lv_obj_t* name_ta = lv_textarea_create(_screen.body);
+    lv_obj_set_width(name_ta, LV_PCT(100));
     lv_textarea_set_one_line(name_ta, true);
-    lv_textarea_set_text(name_ta, _editName.isEmpty() ? "New Consist" : _editName.c_str());
+    lv_textarea_set_max_length(name_ta, 32);
+    lv_textarea_set_text(name_ta, _editName.c_str());
     lv_obj_add_event_cb(name_ta, name_edit_cb, LV_EVENT_VALUE_CHANGED, this);
+    screen_text_input(_screen, name_ta);
 
-    // Replicate functions toggle
-    lv_obj_t* rep_row = lv_obj_create(_content);
-    lv_obj_set_width(rep_row, LV_PCT(100));
-    lv_obj_set_height(rep_row, us(32));
-    lv_obj_set_style_pad_all(rep_row, us(3), 0);
-    lv_obj_set_style_border_width(rep_row, 0, 0);
-    lv_obj_clear_flag(rep_row, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_user_data(rep_row, nullptr);
-
-    lv_obj_t* rep_lbl = lv_label_create(rep_row);
-    lv_label_set_text(rep_lbl, "Replicate Fns:");
-    lv_obj_set_style_text_font(rep_lbl, &lv_font_montserrat_12, 0);
-    lv_obj_align(rep_lbl, LV_ALIGN_LEFT_MID, 0, 0);
-
+    lv_obj_t* rep_row = make_btn_row(_screen.body, us(26));
+    lv_obj_t* rep_lbl = make_note(rep_row, "Functions work on every loco");
+    lv_obj_set_flex_grow(rep_lbl, 1);
     lv_obj_t* rep_sw = lv_switch_create(rep_row);
-    lv_obj_align(rep_sw, LV_ALIGN_RIGHT_MID, 0, 0);
+    lv_obj_set_size(rep_sw, us(38), us(20));
     if (_replicateFunctions) lv_obj_add_state(rep_sw, LV_STATE_CHECKED);
     lv_obj_add_event_cb(rep_sw, replicate_fn_cb, LV_EVENT_VALUE_CHANGED, this);
 
-    // Member list (scrollable) — grows to fill remaining flex space
-    lv_obj_t* member_list = lv_obj_create(_content);
+    lv_obj_t* member_list = make_ui_panel(_screen.body);
     lv_obj_set_width(member_list, LV_PCT(100));
     lv_obj_set_flex_grow(member_list, 1);
-    lv_obj_set_style_pad_all(member_list, us(2), 0);
-    lv_obj_set_style_pad_row(member_list, us(2), 0);
-    lv_obj_set_style_border_width(member_list, 1, 0);
+    lv_obj_set_style_pad_left(member_list, 10, 0);
+    lv_obj_set_style_pad_right(member_list, 5, 0);
+    lv_obj_set_style_pad_ver(member_list, 3, 0);
     lv_obj_set_flex_flow(member_list, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_user_data(member_list, nullptr);
-
+    lv_obj_add_flag(member_list, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scroll_dir(member_list, LV_DIR_VER);
     _rebuildMemberRows(member_list);
 
-    // Add member button
-    lv_obj_t* add_btn = lv_btn_create(_content);
-    lv_obj_set_width(add_btn, LV_PCT(100));
-    lv_obj_set_height(add_btn, us(35));
-    lv_obj_set_style_shadow_width(add_btn, 0, 0);
-    set_btn_color(add_btn, tc(TC_SURFACE_RAISED), tc(TC_TEXT_PRIMARY));
-    lv_obj_t* add_lbl = lv_label_create(add_btn);
-    lv_label_set_text(add_lbl, "+ Add Loco");
-    lv_obj_center(add_lbl);
-    lv_obj_set_user_data(add_btn, (void*)member_list);
-    lv_obj_add_event_cb(add_btn, add_member_btn_cb, LV_EVENT_CLICKED, this);
-
-    // Action row: Drive / Save / Delete
-    lv_obj_t* act_row = lv_obj_create(_content);
-    lv_obj_set_width(act_row, LV_PCT(100));
-    lv_obj_set_height(act_row, us(38));
-    lv_obj_set_style_pad_all(act_row, 0, 0);
-    lv_obj_set_style_border_width(act_row, 0, 0);
-    lv_obj_set_flex_flow(act_row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(act_row, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_clear_flag(act_row, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_user_data(act_row, nullptr);
-
-    lv_obj_t* drive_btn = lv_btn_create(act_row);
-    lv_obj_set_flex_grow(drive_btn, 1);
-    lv_obj_set_height(drive_btn, us(35));
-    lv_obj_set_style_shadow_width(drive_btn, 0, 0);
-    set_btn_tone(drive_btn, TC_ACCENT);
-    lv_obj_t* drive_lbl = lv_label_create(drive_btn);
-    lv_label_set_text(drive_lbl, LV_SYMBOL_PLAY " Drive");
-    lv_obj_center(drive_lbl);
-    lv_obj_add_event_cb(drive_btn, drive_btn_cb, LV_EVENT_CLICKED, this);
+    lv_obj_t* row = make_btn_row(_screen.body, SCREEN_ROW);
+    auto add_btn = [&](const char* text, lv_event_cb_t cb) {
+        lv_obj_t* btn = make_ui_btn(row, text, nullptr);
+        lv_obj_set_height(btn, SCREEN_ROW);
+        lv_obj_set_flex_grow(btn, 1);
+        lv_obj_add_event_cb(btn, cb, LV_EVENT_CLICKED, this);
+        return btn;
+    };
+    add_btn("+ Loco", add_member_btn_cb);
+    lv_obj_t* drive_btn = add_btn("Drive", drive_btn_cb);
     if (_members.size() < 2) lv_obj_add_state(drive_btn, LV_STATE_DISABLED);
-
-    lv_obj_t* save_btn = lv_btn_create(act_row);
-    lv_obj_set_flex_grow(save_btn, 1);
-    lv_obj_set_height(save_btn, us(35));
-    set_btn_color(save_btn, tc(TC_SURFACE_RAISED), tc(TC_TEXT_PRIMARY));
-    lv_obj_t* save_lbl = lv_label_create(save_btn);
-    lv_label_set_text(save_lbl, LV_SYMBOL_SAVE " Save");
-    lv_obj_center(save_lbl);
-    lv_obj_add_event_cb(save_btn, save_btn_cb, LV_EVENT_CLICKED, this);
-    if (_members.empty()) lv_obj_add_state(save_btn, LV_STATE_DISABLED);
-
+    else                     set_btn_tone(drive_btn, TC_ACCENT);
     if (_editLeadAddr != -1) {
-        lv_obj_t* del_btn = make_danger_btn(act_row, LV_SYMBOL_TRASH);
-        lv_obj_set_flex_grow(del_btn, 1);
-        lv_obj_set_height(del_btn, us(35));
-        lv_obj_add_event_cb(del_btn, delete_btn_cb, LV_EVENT_CLICKED, this);
+        lv_obj_t* del_btn = add_btn(LV_SYMBOL_TRASH, delete_btn_cb);
+        lv_obj_set_flex_grow(del_btn, 0);
+        lv_obj_set_width(del_btn, SCREEN_ROW);
+        set_btn_tone(del_btn, TC_DANGER_TEXT);
     }
 }
 
 void ConsistUI::_showAddMember() {
-    _clearContent();
-
-    _content = lv_obj_create(_container);
-    lv_obj_set_width(_content, LV_PCT(100));
-    lv_obj_set_flex_grow(_content, 1);
-    lv_obj_set_style_pad_all(_content, us(5), 0);
-    lv_obj_set_style_border_width(_content, 0, 0);
-    lv_obj_set_flex_flow(_content, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(_content, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_row(_content, us(4), 0);
-
-    lv_obj_t* prompt = lv_label_create(_content);
-    lv_label_set_text(prompt, _members.empty() ? "Lead loco address:" : "Member loco address:");
-
-    _addrTextarea = lv_textarea_create(_content);
-    lv_obj_set_width(_addrTextarea, LV_PCT(100));
-    lv_textarea_set_one_line(_addrTextarea, true);
-    lv_textarea_set_accepted_chars(_addrTextarea, "0123456789");
-    lv_textarea_set_max_length(_addrTextarea, 4);
-    lv_textarea_set_placeholder_text(_addrTextarea, "DCC address");
-
-    // Direction toggle (not shown for lead loco)
-    if (!_members.empty()) {
-        lv_obj_t* dir_row = lv_obj_create(_content);
-        lv_obj_set_width(dir_row, LV_PCT(100));
-        lv_obj_set_height(dir_row, us(34));
-        lv_obj_set_style_pad_all(dir_row, us(3), 0);
-        lv_obj_set_style_border_width(dir_row, 0, 0);
-        lv_obj_clear_flag(dir_row, LV_OBJ_FLAG_SCROLLABLE);
-
-        lv_obj_t* dir_lbl = lv_label_create(dir_row);
-        lv_label_set_text(dir_lbl, "Reversed:");
-        lv_obj_align(dir_lbl, LV_ALIGN_LEFT_MID, 0, 0);
-
-        lv_obj_t* dir_sw = lv_switch_create(dir_row);
-        lv_obj_align(dir_sw, LV_ALIGN_RIGHT_MID, 0, 0);
-        _addMemberReversed = false;
-        lv_obj_add_event_cb(dir_sw, [](lv_event_t* e) {
-            ConsistUI* ui = (ConsistUI*)lv_event_get_user_data(e);
-            ui->_addMemberReversed = lv_obj_has_state((lv_obj_t*)lv_event_get_target(e), LV_STATE_CHECKED);
-        }, LV_EVENT_VALUE_CHANGED, this);
-    }
-
-    _keyboard = lv_keyboard_create(_content);
-    lv_keyboard_set_mode(_keyboard, LV_KEYBOARD_MODE_NUMBER);
-    lv_keyboard_set_textarea(_keyboard, _addrTextarea);
-    lv_obj_add_event_cb(_keyboard, keyboard_cb, LV_EVENT_READY, this);
-    lv_obj_add_event_cb(_keyboard, keyboard_cb, LV_EVENT_CANCEL, this);
+    close_screen(_screen.root);
+    const bool lead = _members.empty();
+    _screen.root = open_keypad(lead ? "Lead loco" : "Add loco", "Loco address", 1, 10239,
+        [this](uint32_t address) {
+            _screen.root = nullptr;
+            _members.push_back({ (int)address, false });
+            _changed = true;
+            _showEditor();
+        },
+        [this, lead]() {
+            _screen.root = nullptr;
+            if (lead) _showList();
+            else      _showEditor();
+        });
 }
 
 // ── persistence ───────────────────────────────────────────────────────────────
@@ -416,9 +247,29 @@ void ConsistUI::_deleteConsistFile() {
 
 // ── event callbacks ───────────────────────────────────────────────────────────
 
-void ConsistUI::close_btn_cb(lv_event_t* e) {
+void ConsistUI::list_back_cb(lv_event_t* e) {
     ConsistUI* ui = (ConsistUI*)lv_event_get_user_data(e);
+    auto back = ui->_onBack;
     delete ui;
+    if (back) back();
+}
+
+void ConsistUI::editor_back_cb(lv_event_t* e) {
+    ConsistUI* ui = (ConsistUI*)lv_event_get_user_data(e);
+    if (!ui->_changed) {
+        ui->_showList();
+        return;
+    }
+    Popup p = make_popup("Discard your changes?", "This consist has changes that aren't saved.");
+    ui->_popup = p.root;
+    popup_button(p, "Cancel", TC_TEXT_PRIMARY, [](lv_event_t* e) {
+        ((ConsistUI*)lv_event_get_user_data(e))->_popup = nullptr;
+    }, ui);
+    popup_button(p, "Discard", TC_DANGER_TEXT, [](lv_event_t* e) {
+        ConsistUI* ui = (ConsistUI*)lv_event_get_user_data(e);
+        ui->_popup = nullptr;
+        ui->_showList();
+    }, ui);
 }
 
 void ConsistUI::new_consist_cb(lv_event_t* e) {
@@ -432,14 +283,15 @@ void ConsistUI::new_consist_cb(lv_event_t* e) {
 
 void ConsistUI::consist_drive_cb(lv_event_t* e) {
     ConsistUI* ui = (ConsistUI*)lv_event_get_user_data(e);
-    int leadAddr = (int)(intptr_t)lv_obj_get_user_data((lv_obj_t*)lv_event_get_target(e));
+    int leadAddr = (int)(intptr_t)lv_obj_get_user_data((lv_obj_t*)lv_event_get_current_target(e));
 
     String path = _consistPath(leadAddr);
     fs::File f = Settings.getFS().open(path);
     if (!f) return;
 
     StaticJsonDocument<512> doc;
-    if (deserializeJson(doc, f) != DeserializationError::Ok) { f.close(); return; }
+    ReadBufferingStream buffered(f, 64);
+    if (deserializeJson(doc, buffered) != DeserializationError::Ok) { f.close(); return; }
     f.close();
 
     String name = doc["name"] | String("Consist");
@@ -460,14 +312,15 @@ void ConsistUI::consist_drive_cb(lv_event_t* e) {
 
 void ConsistUI::consist_item_cb(lv_event_t* e) {
     ConsistUI* ui = (ConsistUI*)lv_event_get_user_data(e);
-    int leadAddr = (int)(intptr_t)lv_obj_get_user_data((lv_obj_t*)lv_event_get_target(e));
+    int leadAddr = (int)(intptr_t)lv_obj_get_user_data((lv_obj_t*)lv_event_get_current_target(e));
 
     String path = _consistPath(leadAddr);
     fs::File f = Settings.getFS().open(path);
     if (!f) return;
 
     StaticJsonDocument<512> doc;
-    if (deserializeJson(doc, f) != DeserializationError::Ok) { f.close(); return; }
+    ReadBufferingStream buffered(f, 64);
+    if (deserializeJson(doc, buffered) != DeserializationError::Ok) { f.close(); return; }
     f.close();
 
     ui->_editName = doc["name"] | String("Consist");
@@ -485,47 +338,34 @@ void ConsistUI::add_member_btn_cb(lv_event_t* e) {
     ui->_showAddMember();
 }
 
-void ConsistUI::keyboard_cb(lv_event_t* e) {
-    ConsistUI* ui = (ConsistUI*)lv_event_get_user_data(e);
-    lv_event_code_t code = lv_event_get_code(e);
-
-    if (code == LV_EVENT_READY) {
-        if (ui->_addrTextarea) {
-            int addr = atoi(lv_textarea_get_text(ui->_addrTextarea));
-            if (addr > 0 && addr <= 10239) {
-                ui->_members.push_back({ addr, ui->_addMemberReversed });
-                // Update lead addr if this is the first member
-                if (ui->_members.size() == 1) ui->_editLeadAddr = -1; // will be set on save
-            }
-        }
-    }
-    ui->_showEditor();
-}
-
 void ConsistUI::remove_member_cb(lv_event_t* e) {
     ConsistUI* ui = (ConsistUI*)lv_event_get_user_data(e);
-    int idx = (int)(intptr_t)lv_obj_get_user_data((lv_obj_t*)lv_event_get_target(e));
+    int idx = (int)(intptr_t)lv_obj_get_user_data((lv_obj_t*)lv_event_get_current_target(e));
     if (idx > 0 && idx < (int)ui->_members.size())
         ui->_members.erase(ui->_members.begin() + idx);
+    ui->_changed = true;
     ui->_showEditor();
 }
 
 void ConsistUI::toggle_reversed_cb(lv_event_t* e) {
     ConsistUI* ui = (ConsistUI*)lv_event_get_user_data(e);
-    int idx = (int)(intptr_t)lv_obj_get_user_data((lv_obj_t*)lv_event_get_target(e));
+    int idx = (int)(intptr_t)lv_obj_get_user_data((lv_obj_t*)lv_event_get_current_target(e));
     if (idx >= 0 && idx < (int)ui->_members.size())
         ui->_members[idx].reversed = !ui->_members[idx].reversed;
+    ui->_changed = true;
     ui->_showEditor();
 }
 
 void ConsistUI::replicate_fn_cb(lv_event_t* e) {
     ConsistUI* ui = (ConsistUI*)lv_event_get_user_data(e);
     ui->_replicateFunctions = lv_obj_has_state((lv_obj_t*)lv_event_get_target(e), LV_STATE_CHECKED);
+    ui->_markChanged();
 }
 
 void ConsistUI::name_edit_cb(lv_event_t* e) {
     ConsistUI* ui = (ConsistUI*)lv_event_get_user_data(e);
     ui->_editName = lv_textarea_get_text((lv_obj_t*)lv_event_get_target(e));
+    ui->_markChanged();
 }
 
 void ConsistUI::drive_btn_cb(lv_event_t* e) {
@@ -557,6 +397,21 @@ void ConsistUI::save_btn_cb(lv_event_t* e) {
 
 void ConsistUI::delete_btn_cb(lv_event_t* e) {
     ConsistUI* ui = (ConsistUI*)lv_event_get_user_data(e);
-    ui->_deleteConsistFile();
-    ui->_showList();
+    Popup p = make_popup("Delete this consist?", ui->_editName.c_str());
+    ui->_popup = p.root;
+    popup_button(p, "Cancel", TC_TEXT_PRIMARY, [](lv_event_t* e) {
+        ((ConsistUI*)lv_event_get_user_data(e))->_popup = nullptr;
+    }, ui);
+    popup_button(p, "Delete", TC_DANGER_TEXT, [](lv_event_t* e) {
+        ConsistUI* ui = (ConsistUI*)lv_event_get_user_data(e);
+        ui->_popup = nullptr;
+        ui->_deleteConsistFile();
+        ui->_showList();
+    }, ui);
+}
+
+// Lights up Save without rebuilding the screen
+void ConsistUI::_markChanged() {
+    _changed = true;
+    set_btn_tone(_saveBtn, TC_ACCENT);
 }

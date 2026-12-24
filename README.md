@@ -53,7 +53,7 @@ It began as a fork of [EX-T3-WiFi](https://github.com/DCC-EX/EX-T3-WiFi) and run
 - **Consists:** run 2 to 8 locos as one, each facing either way. Build them on the throttle or in the web editor.
 - **Turnouts:** throw and close by DCC address, with your last five addresses one tap away.
 - **Track power:** main and programming tracks, separately or together, and joining the two.
-- **CV programming:** read and write addresses, CVs and single bits on the programming track.
+- **Loco programming:** read a loco, change its address, speed and options by name, and write only what changed. Single CVs too.
 - **Web editor:** set up locos, functions, groups and consists from a phone or computer, and back everything up to one file.
 
   <p align="center">
@@ -144,11 +144,11 @@ Repeat steps 3 and 4 with the new version. Your locos and settings are stored se
 3. Tap **FWD** or **REV** to change direction. The train must be stopped first.
 
 - **Several locos:** tap the address to add another, then use the arrows beside it to switch. To drop the current loco, tap the
-  address and choose **Release**.
+  address and choose **Release loco**.
 - **Taking over a moving loco** doesn't change its speed: the throttle reads it from the Command Station first.
 
 <p align="center">
-  <img src="docs/img/screen_select.webp" width="210" alt="Select Locomotive menu: by address, name, group or consist, with recent locos below">
+  <img src="docs/img/screen_select.webp" width="210" alt="Select loco screen: by address, name, group or consist, with recent locos below">
   <img src="docs/img/screen_names.webp" width="210" alt="List of saved locos to choose from by name">
   <img src="docs/img/screen_two_locos.webp" width="210" alt="Loco 4472 at speed 40, with arrows beside the address to switch locos">
   <br>
@@ -177,14 +177,14 @@ The first functions in a loco's list are on the Loco tab. Tap the **list** butto
 on it shows how many others are switched on. To change which come first, reorder them in the web editor.
 
 <p align="center">
-  <img src="docs/img/screen_functions.webp" width="210" alt="All functions screen: 16 named buttons with icons, three of them switched on">
+  <img src="docs/img/screen_functions.webp" width="210" alt="Functions screen: 16 named buttons with icons, three of them switched on">
   <br>
-  <sub>The All functions screen, with three functions on.</sub>
+  <sub>The Functions screen, with three functions on.</sub>
 </p>
 
 ### Run a consist
 
-Tap the address and choose **By Consist**. Tap the blue button beside a saved consist to drive it, or **+ New Consist** to build
+Tap the address and choose **By consist**. Tap the blue button beside a saved consist to drive it, or **+ New consist** to build
 one. The dial, direction buttons and STOP then control all of its locos together.
 
 <p align="center">
@@ -193,20 +193,38 @@ one. The dial, direction buttons and STOP then control all of its locos together
   <sub>Driving a three-loco consist. The lead loco is in blue.</sub>
 </p>
 
-### Turnouts, power and CVs
+### Turnouts and power
 
 - **Acc:** enter a turnout's address (1 to 2044), then **Throw** or **Close**. Its current state is shown if that number is
   also a turnout ID in your Command Station.
 - **Pwr:** switch the main and programming tracks. **Join tracks** connects the two so you can drive from the programming track;
   **unjoining cuts the power**.
-- **Set › Loco programming:** read or write a loco's address and CVs. Put only that loco on the programming track.
 
 <p align="center">
   <img src="docs/img/screen_turnouts.webp" width="210" alt="Acc tab: turnout 12 thrown, with recent addresses">
   <img src="docs/img/screen_power.webp" width="210" alt="Pwr tab: main and programming tracks both on">
-  <img src="docs/img/screen_cv.webp" width="210" alt="Program CVs screen: read and write addresses, CVs and bits">
   <br>
-  <sub>Turnouts, track power and CV programming.</sub>
+  <sub>Turnouts and track power.</sub>
+</p>
+
+### Program a loco
+
+1. Put **only that loco** on the programming track.
+2. Choose **Set › Loco programming**, then **Read loco**.
+3. Tap a setting to change it. Changed settings turn blue.
+4. Tap **Write**. Only the changes are written, then they're read back to check.
+
+**Drive** then takes you to the Loco tab, and **Add to this throttle** saves the loco under a name. If you change the address of a
+saved loco, the throttle offers to keep its name, functions and groups. Saved consists aren't updated, so edit those yourself.
+
+- **On the main track:** choose the loco you're driving under *Main track* to change its speed settings. They can be written but
+  not read back.
+- **Single CV:** read or write any CV, as a number or bit by bit, or reset the decoder.
+
+<p align="center">
+  <img src="docs/img/screen_cv.webp" width="210" alt="Loco 4472 read from the programming track: address and speed settings, with two changes in blue ready to write">
+  <br>
+  <sub>Two changes, ready to write.</sub>
 </p>
 
 ### Set up locos in the web editor
@@ -214,10 +232,10 @@ one. The dial, direction buttons and STOP then control all of its locos together
 1. **Stop your trains.** This throttle can't drive while the editor is open.
 2. On the throttle, choose **Set › Throttle programming**.
 3. On a phone or computer on the same network, open the address it shows, or **http://dcc-ex-cyd.local**.
-4. Make your changes, press **Save**, then press **Close** on the throttle.
+4. Make your changes, press **Save**, then tap the back arrow on the throttle.
 
 <p align="center">
-  <img src="docs/img/screen_editing.webp" width="210" alt="Throttle Programming Mode screen showing the web addresses to open">
+  <img src="docs/img/screen_editing.webp" width="210" alt="Throttle programming screen showing the web addresses to open">
   <br>
   <sub>While the editor is available, the throttle shows the addresses to open.</sub>
 </p>
@@ -253,12 +271,10 @@ To move between internal memory and an SD card: download a backup, change **Set 
 | The page says **Editing is off** | Open **Set › Throttle programming** on the throttle |
 | `dcc-ex-cyd.local` doesn't open | Use the numbered address shown on the throttle |
 | The throttle has no WiFi network to join | Turn on **Set › Access point**, then join the network and password shown in **WiFi setup** |
-| **No ACK** when programming | Check that the loco is on the programming track, with clean wheels and track |
+| **Couldn't read the loco** | Check that it's the only loco on the programming track, with clean wheels and track |
 
 **Current limits**
 - The encoder's push button does nothing yet, so the **E-stop hold time** setting has no effect. Use STOP on the screen.
-- The throttle can select loco addresses from 1 to 9999. The web editor also accepts 10000 to 10239, but the throttle can't
-  select those yet.
 
 ## For developers
 

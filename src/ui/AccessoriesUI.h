@@ -10,7 +10,7 @@ class AccessoriesUI : public UIView {
 
     lv_obj_t* _container;
     lv_obj_t* _content;
-    lv_obj_t* _keyboard;
+    lv_obj_t* _keypad = nullptr; // open while an address is being entered
     lv_obj_t* _textarea;
     lv_obj_t* _recents_cont;
     lv_obj_t* _btn_throw;
@@ -28,13 +28,13 @@ class AccessoriesUI : public UIView {
     void _buildContent();
     void sendCommand(bool thrown);
     void queryStatus(uint16_t addr);
+    void selectAddress(uint16_t addr);
     void addRecent(uint16_t addr);
     void rebuildRecents();
     void updateStatus(bool thrown, uint16_t addr);
     void updateButtonStyles();
 
     static void textarea_event_cb(lv_event_t* e);
-    static void kb_event_cb(lv_event_t* e);
     static void action_event_cb(lv_event_t* e);
     static void chip_event_cb(lv_event_t* e);
 

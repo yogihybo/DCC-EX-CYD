@@ -10,6 +10,7 @@ The throttle supports **Dark** and **Light** display themes, switchable at runti
 |------|---------|
 | `src/ui/Theme.h` | `ThemeColor` enum and `tc()` declaration |
 | `src/ui/Theme.cpp` | `DARK[]` and `LIGHT[]` palettes; `tc()` implementation |
+| `src/ui/Screens.h` | The screen, pop-up and keypad every sub-menu is made from |
 | `src/ui/LVGL_Layouts.cpp` | `apply_theme()` — wires the LVGL base theme and override callbacks |
 
 ---
@@ -51,7 +52,7 @@ LVGL's default theme has its own tints for containers, text fields, keyboards, p
 
 Defined in `src/ui/Theme.h` as the `ThemeColor` enum.
 
-Blue means on or selected, amber means reverse, thrown or joined, green means track power on or success, and red means stop, off, delete or an error. Only STOP is a solid block of colour: other coloured buttons use `set_btn_tone()`, which draws a dark tint with a thin edge and text in the same colour. Back and Close use `make_nav_btn()`, which is grey.
+Blue means on or selected, amber means reverse, thrown or joined, green means track power on or success, and red means stop, off, delete or an error. Only STOP is a solid block of colour: other coloured buttons use `set_btn_tone()`, which draws a dark tint with a thin edge and text in the same colour. Back and Cancel stay grey (`make_ui_btn()`).
 
 The display is RGB565, so every colour is rounded (red and blue to steps of 8, green to steps of 4). Check that a new grey keeps the same hue after rounding.
 
@@ -73,9 +74,6 @@ The display is RGB565, so every colour is rounded (red and blue to steps of 8, g
 | `TC_BADGE_BG` | `#293542` | `#dee6f7` | info badge background (blue-tinted) |
 | `TC_BADGE_FG` | `#a5c3e6` | `#315584` | info badge foreground |
 | `TC_TEAL_BG` | `#293542` | `#dee6f7` | blue-tinted surface (CV shortcuts, write button) |
-| `TC_OVERLAY_BG` | `#191d21` | `#ffffff` | msgbox / popup background |
-| `TC_OVERLAY_BORDER` | `#424d5a` | `#c3ccd6` | msgbox border |
-| `TC_OVERLAY_TEXT` | `#a3adb8` | `#4b5765` | msgbox body text |
 | `TC_DANGER` | `#bd3c39` | `#bd3c39` | STOP |
 | `TC_GAUGE_BG` | `#101419` | `#eef1f5` | matches container background (face + hub blend into screen) |
 | `TC_GAUGE_FACE` | `#101419` | `#eef1f5` | gauge background fill |

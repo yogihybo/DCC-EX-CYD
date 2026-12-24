@@ -3,6 +3,7 @@
 #include <LVGL_CYD.h>
 #include <Settings.h>
 #include <DCCEXProtocol.h>
+#include <functional>
 #include "LVGL_Layouts.h"
 #include "CalibrationUI.h"
 
@@ -25,11 +26,10 @@ class SettingsUI : public UIView {
     lv_obj_t* _brightnessLbl;
     lv_obj_t* _autoDimLbl;
     lv_obj_t* _eStopDelayLbl;
-    lv_obj_t* _formatMsgbox = nullptr;
-    lv_obj_t* _calMsgbox = nullptr;
-    // lv_obj_t* _demoMsgbox = nullptr;
 
     lv_obj_t* _apModeLbl;
+    template <typename T, T* SettingsUI::*VIEW> static void closeView(lv_event_t* e);
+    template <typename T, T* SettingsUI::*VIEW> void closeViewSoon();
     static void ap_mode_event_cb(lv_event_t * e);
 
     static void speed_step_event_cb(lv_event_t * e);
@@ -58,4 +58,7 @@ class SettingsUI : public UIView {
     ~SettingsUI() override;
 
     class ProgramUI* getProgramUI() { return _programUI; }
+
+    // Drive was chosen in Loco programming
+    std::function<void(uint16_t address)> onDrive;
 };

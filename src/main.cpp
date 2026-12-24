@@ -26,6 +26,7 @@
 #include "AboutUI.h"
 #include "utils/TeeStream.h"
 #include "ProgramUI.h"
+#include <StreamUtils.h>
 #include <memory>
 
 // Touch and encoder pins are defined per-board in platformio.ini build_flags:
@@ -199,11 +200,6 @@ public:
       setUI_ptr->getProgramUI()->receivedReadCV(cv, value);
   }
 
-  void receivedValidateCVBit(int cv, int bit, int value) override {
-    if (setUI_ptr && setUI_ptr->getProgramUI())
-      setUI_ptr->getProgramUI()->receivedReadCV(cv, value);
-  }
-
   void receivedWriteCV(int cv, int value) override {
     if (setUI_ptr && setUI_ptr->getProgramUI())
       setUI_ptr->getProgramUI()->receivedWriteCV(cv, value);
@@ -227,6 +223,10 @@ void build_ui_objects() {
   accUI     = std::make_unique<AccessoriesUI>(dccexProtocol, acc_tab);
   pwrUI     = std::make_unique<PowerUI>(dccexProtocol, pwr_tab);
   setUI_ptr = std::make_unique<SettingsUI>(dccexProtocol, set_tab);
+  setUI_ptr->onDrive = [](uint16_t address) {
+    locoUI->selectLoco(address);
+    lv_tabview_set_active(main_tabview, 0, LV_ANIM_OFF);
+  };
 }
 
 void keepWiFiAlive(void *) {
@@ -342,7 +342,8 @@ void setup() {
         StaticJsonDocument<16> filter;
         filter["storageMode"] = true;
         StaticJsonDocument<32> peek;
-        deserializeJson(peek, f, DeserializationOption::Filter(filter));
+        ReadBufferingStream buffered(f, 64);
+        deserializeJson(peek, buffered, DeserializationOption::Filter(filter));
         f.close();
         needSD = (peek["storageMode"] | 0) == SettingsClass::StorageMode::SD_CARD;
       }

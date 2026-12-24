@@ -3,6 +3,7 @@
 // editor, so dragging a function to the top there puts it on the Loco tab.
 #include "LocoUI.h"
 #include "Theme.h"
+#include "Screens.h"
 #include <FileSystems.h>
 #include <SD.h>
 #include <Settings.h>
@@ -267,41 +268,22 @@ void LocoUI::openFunctionGrid() {
     // huge buttons. The CYD needs 5 or fewer to have room for two-line names.
     const int MIN_ROWS = big ? 7 : 5;
     const int W = lv_display_get_horizontal_resolution(lv_display_get_default());
-    const int H = lv_display_get_vertical_resolution(lv_display_get_default());
-    const int m = LAYOUT.margin;
-    const int headH = big ? 46 : 36;
-    const int gap = big ? 6 : 4;
+    const int gap = SCREEN_GAP;
     // Tighter across on the CYD, so "Headlights" fits
-    const int gridX = big ? m : 4;
+    const int gridX = big ? SCREEN_MARGIN : 4;
     const int colGap = big ? gap : 2;
 
-    _gridScreen = lv_obj_create(lv_layer_top());
-    lv_obj_set_size(_gridScreen, LV_PCT(100), LV_PCT(100));
-    lv_obj_set_style_pad_all(_gridScreen, 0, 0);
-    lv_obj_set_style_border_width(_gridScreen, 0, 0);
-    lv_obj_set_style_radius(_gridScreen, 0, 0);
-    lv_obj_clear_flag(_gridScreen, LV_OBJ_FLAG_SCROLLABLE);
-
-    // Header: back | title and speed | STOP
-    lv_obj_t* back = make_ui_btn(_gridScreen, LV_SYMBOL_LEFT, &icons_ui_16);
-    lv_obj_set_size(back, headH, headH);
-    lv_obj_set_pos(back, m, m);
-    lv_obj_add_event_cb(back, [](lv_event_t* e) {
+    Screen screen = make_screen("Functions", [](lv_event_t* e) {
         ((LocoUI*)lv_event_get_user_data(e))->closeFunctionGrid();
-    }, LV_EVENT_CLICKED, this);
+    }, this);
+    _gridScreen = screen.root;
+    lv_obj_t* body = screen.body;
+    lv_obj_set_layout(body, LV_LAYOUT_NONE);
+    lv_obj_set_style_pad_all(body, 0, 0);
+    lv_obj_clear_flag(body, LV_OBJ_FLAG_SCROLLABLE);
 
-    lv_obj_t* title = lv_label_create(_gridScreen);
-    lv_label_set_text(title, "Functions");
-    lv_obj_set_pos(title, m + headH + 10, m + (big ? 4 : 1));
-
-    _gridInfo = lv_label_create(_gridScreen);
-    lv_obj_set_style_text_font(_gridInfo, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_text_color(_gridInfo, tc(TC_TEXT_SECONDARY), 0);
-    lv_obj_set_pos(_gridInfo, m + headH + 10, m + (big ? 26 : 19));
-
-    lv_obj_t* stop = make_ui_btn(_gridScreen, "STOP", &lv_font_montserrat_12);
-    lv_obj_set_size(stop, LAYOUT.stopW, headH);
-    lv_obj_align(stop, LV_ALIGN_TOP_RIGHT, -m, m);
+    // The one solid button, and it acts on press
+    lv_obj_t* stop = screen_action(screen, "STOP", nullptr, nullptr);
     lv_obj_set_style_bg_color(stop, tc(TC_DANGER), 0);
     lv_obj_set_style_text_color(stop, lv_color_white(), 0);
     lv_obj_add_event_cb(stop, stop_btn_event_cb, LV_EVENT_PRESSED, this);
@@ -314,17 +296,18 @@ void LocoUI::openFunctionGrid() {
 
     const int count = _fns.size();
     const int rows  = (count + COLS - 1) / COLS;
-    const int top   = 2 * m + headH;
-    const int cellH = (H - m - top - (max(rows, MIN_ROWS) - 1) * gap) / max(rows, MIN_ROWS);
+    const int cellH = (SCREEN_BODY_H - SCREEN_MARGIN - (max(rows, MIN_ROWS) - 1) * gap) / max(rows, MIN_ROWS);
     const int cellW = (W - 2 * gridX - (COLS - 1) * colGap) / COLS;
-    const bool twoLines = cellH >= 44;
+    // With 25 or more functions the CYD's buttons are too low for an icon and a name
+    const bool icons = cellH >= 32;
+    const bool twoLines = cellH >= 44 || !icons;
 
     // Text first, then pointers to it: growing the vector would move the strings
     _gridText.clear();
     _gridText.reserve(count);
     for (const FnDef& def : _fns) {
         String text;
-        if (def.idleIcon) {
+        if (def.idleIcon && icons) {
             char utf8[5];
             cp_to_utf8(def.idleIcon, utf8);
             text = String(utf8) + "\n";
@@ -340,8 +323,8 @@ void LocoUI::openFunctionGrid() {
     }
     _gridMap.push_back("");
 
-    _grid = lv_buttonmatrix_create(_gridScreen);
-    lv_obj_set_pos(_grid, gridX, top);
+    _grid = lv_buttonmatrix_create(body);
+    lv_obj_set_pos(_grid, gridX, 0);
     lv_obj_set_size(_grid, W - 2 * gridX, rows * cellH + (rows - 1) * gap);
     lv_obj_set_style_bg_opa(_grid, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(_grid, 0, 0);
@@ -350,23 +333,11 @@ void LocoUI::openFunctionGrid() {
     lv_obj_set_style_pad_column(_grid, colGap, 0);
 
     const lv_style_selector_t ITEM         = LV_PART_ITEMS;
-    const lv_style_selector_t ITEM_ON      = (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_CHECKED;
-    const lv_style_selector_t ITEM_PRESSED = (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_PRESSED;
-    lv_obj_set_style_text_font(_grid, &gridFont, ITEM);
+    lv_obj_set_style_text_font(_grid, icons ? &gridFont : &lv_font_montserrat_10, ITEM);
     lv_obj_set_style_text_align(_grid, LV_TEXT_ALIGN_CENTER, ITEM);
-    lv_obj_set_style_text_line_space(_grid, -6, ITEM);
+    lv_obj_set_style_text_line_space(_grid, icons ? -6 : 0, ITEM);
+    style_key_matrix(_grid, TC_SURFACE);
     lv_obj_set_style_text_color(_grid, tc(TC_TEXT_SECONDARY), ITEM);
-    lv_obj_set_style_bg_color(_grid, tc(TC_SURFACE), ITEM);
-    lv_obj_set_style_radius(_grid, 8, ITEM);
-    lv_obj_set_style_border_width(_grid, 0, ITEM);
-    lv_obj_set_style_shadow_width(_grid, 0, ITEM);
-    lv_obj_set_style_bg_color(_grid, tc_tint(TC_ACCENT), ITEM_ON);
-    lv_obj_set_style_text_color(_grid, tc(TC_BADGE_FG), ITEM_ON);
-    lv_obj_set_style_border_width(_grid, 1, ITEM_ON);
-    lv_obj_set_style_border_color(_grid, tc(TC_ACCENT), ITEM_ON);
-    lv_obj_set_style_border_width(_grid, 2, ITEM_PRESSED);
-    lv_obj_set_style_border_color(_grid, tc(TC_ACCENT), ITEM_PRESSED);
-    lv_obj_set_style_bg_color(_grid, tc(TC_BORDER_STRONG), ITEM_PRESSED);
 
     lv_buttonmatrix_set_map(_grid, _gridMap.data());
     for (int i = 0; i < rows * COLS; i++) {
@@ -386,7 +357,7 @@ void LocoUI::closeFunctionGrid() {
     if (!_gridScreen) return;
     releaseHeldFunction();
     lv_obj_t* screen = _gridScreen;
-    _gridScreen = _grid = _gridInfo = nullptr;
+    _gridScreen = _grid = nullptr;
     lv_obj_del(screen);
     // The matrix used these strings directly, so they go after it does
     std::vector<const char*>().swap(_gridMap);

@@ -3,30 +3,24 @@
 #include <LVGL_CYD.h>
 #include <Settings.h>
 #include <WiFi.h>
-#include <DNSServer.h>
 
-#include "LVGL_Layouts.h"
+#include "Screens.h"
 
 class WiFiUI : public UIView {
   private:
-    lv_obj_t* _container;
+    enum Field { NAME, PASSWORD, SERVER, PORT };
+
+    Screen _screen;
+    lv_obj_t* _keypad = nullptr;  // open while the port is being entered
+    lv_obj_t* _fields[4];
     lv_obj_t* _labelIP;
-    lv_obj_t* _textareaSSID;
-    lv_obj_t* _textareaPassword;
-    lv_obj_t* _textareaServer;
-    lv_obj_t* _textareaPort;
-    lv_obj_t* _keyboard;
+    lv_timer_t* _ipTimer;
 
-    wifi_event_id_t _ipGotHandler;
-    wifi_event_id_t _ipDisconnectedHandler;
-
-    static void ta_event_cb(lv_event_t * e);
-    static void kb_event_cb(lv_event_t * e);
-    static void close_btn_event_cb(lv_event_t * e);
+    void showIP();
+    void save(int field, const char* text);
+    void editPort();
 
   public:
-    WiFiUI(lv_obj_t* parent);
+    WiFiUI(lv_event_cb_t onBack, void* user);
     ~WiFiUI() override;
-
-    lv_obj_t* getContainer() { return _container; }
 };

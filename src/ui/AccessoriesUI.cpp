@@ -1,8 +1,8 @@
 #include "AccessoriesUI.h"
-#include "Theme.h"
+#include "Screens.h"
 
 AccessoriesUI::AccessoriesUI(DCCEXProtocol& dccex, lv_obj_t* parent)
-    : _dccex(dccex), _keyboard(nullptr), _lastState(-1), _lastAddr(0), _pendingQueryAddr(0), _recentCount(0) {
+    : _dccex(dccex), _lastState(-1), _lastAddr(0), _pendingQueryAddr(0), _recentCount(0) {
 
     memset(_recents, 0, sizeof(_recents));
 
@@ -29,7 +29,6 @@ AccessoriesUI::AccessoriesUI(DCCEXProtocol& dccex, lv_obj_t* parent)
 
 void AccessoriesUI::_buildContent() {
     lv_obj_clean(_content);
-    _keyboard = nullptr;
 
     // --- Address ---
     lv_obj_t* addr_lbl = lv_label_create(_content);
@@ -42,7 +41,7 @@ void AccessoriesUI::_buildContent() {
     lv_textarea_set_placeholder_text(_textarea, "1 - 2044");
     lv_textarea_set_accepted_chars(_textarea, "0123456789");
     lv_textarea_set_max_length(_textarea, 4);
-    lv_obj_add_event_cb(_textarea, textarea_event_cb, LV_EVENT_FOCUSED, this);
+    lv_obj_add_event_cb(_textarea, textarea_event_cb, LV_EVENT_CLICKED, this);
 
     // --- Recents ---
     lv_obj_t* rec_lbl = lv_label_create(_content);
@@ -101,11 +100,10 @@ void AccessoriesUI::_buildContent() {
     lv_obj_set_width(_status_lbl, LV_PCT(100));
     lv_obj_set_style_text_align(_status_lbl, LV_TEXT_ALIGN_CENTER, 0);
 
-    _keyboard = nullptr;
 }
 
 AccessoriesUI::~AccessoriesUI() {
-    if (_keyboard) lv_obj_del(_keyboard);
+    close_screen(_keypad);
     if (_container) lv_obj_del(_container);
 }
 
@@ -207,35 +205,20 @@ void AccessoriesUI::receivedTurnoutList() {
 
 void AccessoriesUI::textarea_event_cb(lv_event_t* e) {
     AccessoriesUI* ui = (AccessoriesUI*)lv_event_get_user_data(e);
-    if (ui->_keyboard) return;
-    ui->_keyboard = lv_keyboard_create(lv_layer_top());
-    lv_keyboard_set_mode(ui->_keyboard, LV_KEYBOARD_MODE_NUMBER);
-    lv_keyboard_set_textarea(ui->_keyboard, ui->_textarea);
-    lv_obj_add_event_cb(ui->_keyboard, kb_event_cb, LV_EVENT_READY, ui);
-    lv_obj_add_event_cb(ui->_keyboard, kb_event_cb, LV_EVENT_CANCEL, ui);
+    if (ui->_keypad) return;
+    ui->_keypad = open_keypad("Turnout", "Turnout address", 1, 2044,
+        [ui](uint32_t addr) { ui->_keypad = nullptr; ui->selectAddress(addr); },
+        [ui]() { ui->_keypad = nullptr; });
+    lv_obj_clear_state(ui->_textarea, LV_STATE_FOCUSED);
 }
 
-void AccessoriesUI::kb_event_cb(lv_event_t* e) {
-    AccessoriesUI* ui = (AccessoriesUI*)lv_event_get_user_data(e);
-    lv_event_code_t code = lv_event_get_code(e);
-
-    if (code == LV_EVENT_READY && ui->_textarea) {
-        const char* txt = lv_textarea_get_text(ui->_textarea);
-        if (txt && strlen(txt) > 0) {
-            uint16_t addr = (uint16_t)atoi(txt);
-            if (addr >= 1 && addr <= 2044) {
-                ui->_lastState = -1;
-                ui->updateButtonStyles();
-                ui->queryStatus(addr);
-            }
-        }
-    }
-
-    if (ui->_keyboard) {
-        lv_obj_delete_async(ui->_keyboard);
-        ui->_keyboard = nullptr;
-    }
-    lv_obj_clear_state(ui->_textarea, LV_STATE_FOCUSED);
+void AccessoriesUI::selectAddress(uint16_t addr) {
+    char buf[8];
+    snprintf(buf, sizeof(buf), "%d", addr);
+    lv_textarea_set_text(_textarea, buf);
+    _lastState = -1;
+    updateButtonStyles();
+    queryStatus(addr);
 }
 
 void AccessoriesUI::action_event_cb(lv_event_t* e) {
@@ -247,12 +230,7 @@ void AccessoriesUI::action_event_cb(lv_event_t* e) {
 void AccessoriesUI::chip_event_cb(lv_event_t* e) {
     AccessoriesUI* ui = (AccessoriesUI*)lv_event_get_user_data(e);
     uint16_t addr = (uint16_t)(uintptr_t)lv_obj_get_user_data((lv_obj_t*)lv_event_get_current_target(e));
-    char buf[8];
-    snprintf(buf, sizeof(buf), "%d", addr);
-    lv_textarea_set_text(ui->_textarea, buf);
-    ui->_lastState = -1;
-    ui->updateButtonStyles();
-    ui->queryStatus(addr);
+    ui->selectAddress(addr);
 }
 
 void AccessoriesUI::receivedTurnoutAction(int id, bool thrown) {

@@ -1,5 +1,5 @@
 #include "SettingsUI.h"
-#include "Theme.h"
+#include "Screens.h"
 #include "WiFiUI.h"
 #include "AboutUI.h"
 #include "ProgramUI.h"
@@ -181,8 +181,6 @@ SettingsUI::~SettingsUI() {
   if (_aboutUI) delete _aboutUI;
   if (_calibrationUI) delete _calibrationUI;
   if (_programUI) delete _programUI;
-  if (_formatMsgbox) { lv_msgbox_close(_formatMsgbox); _formatMsgbox = nullptr; }
-  if (_calMsgbox)    { lv_msgbox_close(_calMsgbox);    _calMsgbox    = nullptr; }
   if (_container) lv_obj_del(_container);
 }
 
@@ -252,101 +250,39 @@ void SettingsUI::ap_mode_event_cb(lv_event_t * e) {
   Settings.dispatchEvent(SettingsClass::Event::CS_CHANGE);
 }
 
-static void style_msgbox(lv_obj_t* mbox, const char* title_text, lv_color_t title_color) {
-    lv_obj_set_width(mbox, LV_PCT(88));
-    lv_obj_set_style_bg_color(mbox, tc(TC_OVERLAY_BG), 0);
-    lv_obj_set_style_border_color(mbox, tc(TC_OVERLAY_BORDER), 0);
-    lv_obj_set_style_border_width(mbox, 1, 0);
-    lv_obj_t* title = lv_msgbox_add_title(mbox, title_text);
-    lv_obj_set_style_text_color(title, title_color, 0);
-}
-
-static void style_msgbox_text(lv_obj_t* txt) {
-    lv_obj_set_style_text_font(txt, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_text_color(txt, tc(TC_OVERLAY_TEXT), 0);
-}
-
 void SettingsUI::sd_format_event_cb(lv_event_t * e) {
-    SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
-    if (ui->_formatMsgbox) return;
-
-    ui->_formatMsgbox = lv_msgbox_create(lv_layer_top());
-    style_msgbox(ui->_formatMsgbox, "Format SD card?", tc(TC_DANGER_TEXT));
-    style_msgbox_text(lv_msgbox_add_text(ui->_formatMsgbox, "Formatting will erase all data on the SD card.\nThe throttle will restart if successful."));
-
-    lv_obj_t* format_btn = lv_msgbox_add_footer_button(ui->_formatMsgbox, "Format");
-    set_btn_tone(format_btn, TC_DANGER_TEXT);
-    lv_obj_add_event_cb(format_btn, sd_format_confirm_event_cb, LV_EVENT_CLICKED, ui);
-
-    lv_obj_t* cancel_btn = lv_msgbox_add_footer_button(ui->_formatMsgbox, "Cancel");
-    lv_obj_set_style_bg_color(cancel_btn, tc(TC_SURFACE_RAISED), 0);
-    lv_obj_add_event_cb(cancel_btn, [](lv_event_t* e) {
-        SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
-        if (ui->_formatMsgbox) {
-            lv_msgbox_close(ui->_formatMsgbox);
-            ui->_formatMsgbox = nullptr;
-        }
-    }, LV_EVENT_CLICKED, ui);
-
-    lv_obj_center(ui->_formatMsgbox);
+    Popup p = make_popup("Format SD card?", "This erases everything on the SD card. The throttle then restarts.", TC_DANGER_TEXT);
+    popup_button(p, "Cancel", TC_TEXT_PRIMARY, nullptr, nullptr);
+    popup_button(p, "Format", TC_DANGER_TEXT, sd_format_confirm_event_cb, nullptr);
 }
 
 void SettingsUI::sd_format_confirm_event_cb(lv_event_t * e) {
-    SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
-    if (ui->_formatMsgbox) {
-        lv_msgbox_close(ui->_formatMsgbox);
-        ui->_formatMsgbox = nullptr;
-    }
-
     if (SD.begin(5, SPI, 4000000, "/sd", 3, true)) {
         ESP.restart();
     } else {
-        ui->_formatMsgbox = lv_msgbox_create(lv_layer_top());
-        style_msgbox(ui->_formatMsgbox, "Format failed", tc(TC_DANGER_TEXT));
-        style_msgbox_text(lv_msgbox_add_text(ui->_formatMsgbox, "Unable to mount SD card. Check it is inserted correctly."));
-
-        lv_obj_t* ok_btn = lv_msgbox_add_footer_button(ui->_formatMsgbox, "OK");
-        lv_obj_set_style_bg_color(ok_btn, tc(TC_SURFACE_RAISED), 0);
-        lv_obj_add_event_cb(ok_btn, [](lv_event_t* e) {
-            SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
-            if (ui->_formatMsgbox) {
-                lv_msgbox_close(ui->_formatMsgbox);
-                ui->_formatMsgbox = nullptr;
-            }
-        }, LV_EVENT_CLICKED, ui);
-
-        lv_obj_center(ui->_formatMsgbox);
+        Popup p = make_popup("Format failed", "Check that the SD card is in properly.", TC_DANGER_TEXT);
+        popup_button(p, "OK", TC_TEXT_PRIMARY, nullptr, nullptr);
     }
 }
 
-
 void SettingsUI::brightness_btn_event_cb(lv_event_t * e) {
   SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
+  Popup p = make_popup("Brightness", nullptr);
 
-  lv_obj_t* mbox = lv_msgbox_create(lv_layer_top());
-  style_msgbox(mbox, "Brightness", tc(TC_SECTION));
-
-  lv_obj_t* slider = lv_slider_create(mbox);
-  lv_obj_set_width(slider, LV_PCT(100));
-  lv_obj_set_style_margin_top(slider, 12, 0);
-  lv_obj_set_style_margin_bottom(slider, 12, 0);
-  lv_obj_set_style_margin_hor(slider, 12, 0);
-  lv_obj_set_style_height(slider, 4, LV_PART_MAIN);
-  lv_obj_set_style_bg_color(slider, tc(TC_BORDER), LV_PART_MAIN);
-  lv_obj_set_style_bg_color(slider, tc(TC_ACCENT_FILL), LV_PART_INDICATOR);
+  lv_obj_t* slider = lv_slider_create(p.panel);
+  lv_obj_set_size(slider, LV_PCT(90), 6);
+  lv_obj_set_style_margin_ver(slider, us(10), 0);
+  lv_obj_set_style_margin_left(slider, us(10), 0);
+  lv_obj_set_style_bg_color(slider, tc(TC_BORDER_STRONG), LV_PART_MAIN);
+  lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_MAIN);
+  lv_obj_set_style_bg_color(slider, tc(TC_ACCENT), LV_PART_INDICATOR);
   lv_obj_set_style_bg_color(slider, tc(TC_TEXT_PRIMARY), LV_PART_KNOB);
   lv_obj_set_style_pad_all(slider, us(6), LV_PART_KNOB);
   lv_slider_set_range(slider, 10, 255);
   lv_slider_set_value(slider, Settings.brightness, LV_ANIM_OFF);
   lv_obj_add_event_cb(slider, brightness_event_cb, LV_EVENT_VALUE_CHANGED, ui);
 
-  lv_obj_t* close_btn = lv_msgbox_add_footer_button(mbox, "Close");
-  lv_obj_set_style_bg_color(close_btn, tc(TC_SURFACE_RAISED), 0);
-  lv_obj_add_event_cb(close_btn, [](lv_event_t* e) {
-      lv_msgbox_close((lv_obj_t*)lv_event_get_user_data(e));
-  }, LV_EVENT_CLICKED, mbox);
-
-  lv_obj_center(mbox);
+  popup_button(p, "Done", TC_TEXT_PRIMARY, nullptr, nullptr);
 }
 
 void SettingsUI::brightness_event_cb(lv_event_t * e) {
@@ -358,65 +294,50 @@ void SettingsUI::brightness_event_cb(lv_event_t * e) {
   Settings.dispatchEvent(SettingsClass::Event::BRIGHTNESS_CHANGE);
 }
 
+// Each of these is deleted on Back, to give its memory back. Deferred, because the
+// Back button belongs to the screen being deleted.
+template <typename T, T* SettingsUI::*VIEW>
+void SettingsUI::closeView(lv_event_t* e) {
+  ((SettingsUI*)lv_event_get_user_data(e))->closeViewSoon<T, VIEW>();
+}
+
+template <typename T, T* SettingsUI::*VIEW>
+void SettingsUI::closeViewSoon() {
+  lv_async_call([](void* user) {
+      SettingsUI* ui = (SettingsUI*)user;
+      delete (ui->*VIEW);
+      ui->*VIEW = nullptr;
+  }, this);
+}
+
 void SettingsUI::wifi_setup_event_cb(lv_event_t * e) {
   SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
-  if (ui->_wifiUI) {
-      delete ui->_wifiUI;
-  }
-  ui->_wifiUI = new WiFiUI(lv_layer_top());
+  if (!ui->_wifiUI) ui->_wifiUI = new WiFiUI(closeView<WiFiUI, &SettingsUI::_wifiUI>, ui);
 }
 
 void SettingsUI::about_event_cb(lv_event_t * e) {
   SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
-  if (ui->_aboutUI) {
-      delete ui->_aboutUI;
-  }
-  // Use lv_layer_top() to guarantee it completely covers the full width of the screen over the header
-  ui->_aboutUI = new AboutUI(ui->_dccex, lv_layer_top());
+  if (!ui->_aboutUI) ui->_aboutUI = new AboutUI(closeView<AboutUI, &SettingsUI::_aboutUI>, ui);
 }
 
 void SettingsUI::programming_setup_event_cb(lv_event_t * e) {
   SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
-  if (ui->_programUI) {
-      delete ui->_programUI;
-  }
-  ui->_programUI = new ProgramUI(ui->_dccex, lv_layer_top());
+  if (ui->_programUI) return;
+  ui->_programUI = new ProgramUI(ui->_dccex, [ui](uint16_t address) {
+      ui->closeViewSoon<ProgramUI, &SettingsUI::_programUI>();
+      if (ui->onDrive) ui->onDrive(address);
+  }, closeView<ProgramUI, &SettingsUI::_programUI>, ui);
 }
 
 void SettingsUI::calibrate_event_cb(lv_event_t * e) {
-  SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
-  if (ui->_calMsgbox) return;
-
-  ui->_calMsgbox = lv_msgbox_create(lv_layer_top());
-  style_msgbox(ui->_calMsgbox, "Touch calibration", tc(TC_SECTION));
-  style_msgbox_text(lv_msgbox_add_text(ui->_calMsgbox, "Use a stylus to precisely tap the targets.\nIncorrect calibration will make the screen unusable."));
-
-  lv_obj_t* start_btn = lv_msgbox_add_footer_button(ui->_calMsgbox, "Start");
-  set_btn_tone(start_btn, TC_ACCENT);
-  lv_obj_add_event_cb(start_btn, [](lv_event_t* e) {
+  Popup p = make_popup("Calibrate touch screen", "Tap each target as exactly as you can, with a stylus if you have one. "
+                                                 "Careless taps can make the screen hard to use.");
+  popup_button(p, "Cancel", TC_TEXT_PRIMARY, nullptr, nullptr);
+  popup_button(p, "Start", TC_ACCENT, [](lv_event_t* e) {
       SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
-      if (ui->_calMsgbox) {
-          lv_msgbox_close(ui->_calMsgbox);
-          ui->_calMsgbox = nullptr;
-      }
-      if (!ui->_calibrationUI) {
-          ui->_calibrationUI = new CalibrationUI();
-      }
+      if (!ui->_calibrationUI) ui->_calibrationUI = new CalibrationUI();
       ui->_calibrationUI->show();
-  }, LV_EVENT_CLICKED, ui);
-
-  lv_obj_t* cancel_btn = lv_msgbox_add_footer_button(ui->_calMsgbox, "Cancel");
-  lv_obj_set_style_bg_color(cancel_btn, tc(TC_SURFACE_RAISED), 0);
-
-  lv_obj_add_event_cb(cancel_btn, [](lv_event_t* e) {
-      SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
-      if (ui->_calMsgbox) {
-          lv_msgbox_close(ui->_calMsgbox);
-          ui->_calMsgbox = nullptr;
-      }
-  }, LV_EVENT_CLICKED, ui);
-
-  lv_obj_center(ui->_calMsgbox);
+  }, lv_event_get_user_data(e));
 }
 
 static void screenshot_timer_cb(lv_timer_t* timer) {
@@ -434,24 +355,9 @@ static void screenshot_timer_cb(lv_timer_t* timer) {
 
   bool success = saveScreenshot(filename);
   
-  lv_obj_t* mbox = lv_msgbox_create(lv_layer_top());
-  lv_msgbox_add_title(mbox, success ? "Screenshot Saved" : "Screenshot Failed");
-  
-  char msg[64];
-  if (success) {
-      snprintf(msg, sizeof(msg), "Screenshot saved to %s", filename);
-  } else {
-      snprintf(msg, sizeof(msg), "Failed to save screenshot. Check SD Card.");
-  }
-  lv_msgbox_add_text(mbox, msg);
-  
-  lv_obj_t* ok_btn = lv_msgbox_add_footer_button(mbox, "OK");
-  lv_obj_add_event_cb(ok_btn, [](lv_event_t* e) {
-      lv_obj_t* box = (lv_obj_t*)lv_event_get_user_data(e);
-      lv_msgbox_close(box);
-  }, LV_EVENT_CLICKED, mbox);
-  
-  lv_obj_center(mbox);
+  Popup p = success ? make_popup("Screenshot saved", filename)
+                    : make_popup("Screenshot failed", "Check the SD card.", TC_DANGER_TEXT);
+  popup_button(p, "OK", TC_TEXT_PRIMARY, nullptr, nullptr);
 }
 
 void SettingsUI::screenshot_event_cb(lv_event_t * e) {
@@ -477,57 +383,29 @@ void SettingsUI::throttle_programming_event_cb(lv_event_t * e) {
 
   // NOTE: at this point our own SettingsUI (and its parent tabview) has been deleted
   // by main.cpp's event handler. We must not access 'this' after this point.
-  // The overlay is created on lv_scr_act() so it survives the tabview deletion.
+  // The screen below isn't part of the tabview, so it survives.
 
-  lv_obj_t* scr = lv_scr_act();
-  lv_obj_clear_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
+  Screen screen = make_screen("Throttle programming", [](lv_event_t* e) {
+    // Runs twice if Back is tapped twice before the screen goes
+    if (!SettingsUI::throttleProgrammingActive) return;
+    SettingsUI::throttleProgrammingActive = false;
+    lv_obj_delete_async((lv_obj_t*)lv_obj_get_parent((lv_obj_t*)lv_event_get_current_target(e)));
+    // main.cpp builds the tabs and their contents again
+    Settings.dispatchEvent(SettingsClass::Event::THROTTLE_PROGRAM_EXIT);
+  }, nullptr);
 
-  // Full-screen overlay container
-  lv_obj_t* overlay = lv_obj_create(scr);
-  lv_obj_set_size(overlay, LV_PCT(100), LV_PCT(100));
-  lv_obj_align(overlay, LV_ALIGN_CENTER, 0, 0);
-  lv_obj_set_style_border_width(overlay, 0, 0);
-  lv_obj_set_style_radius(overlay, 0, 0);
-  lv_obj_set_flex_flow(overlay, LV_FLEX_FLOW_COLUMN);
-  lv_obj_set_flex_align(overlay, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-  lv_obj_clear_flag(overlay, LV_OBJ_FLAG_SCROLLABLE);
+  make_note(screen.body, "Edit your locos, functions and groups in a web browser. On a phone or computer on the same WiFi, open:");
 
-  // Status label
-  lv_obj_t* lbl = lv_label_create(overlay);
-  lv_label_set_text(lbl, LV_SYMBOL_SETTINGS "  Throttle Programming Mode");
-  lv_obj_set_style_text_font(lbl, &icons_ui_14, 0);
-  lv_obj_set_style_text_align(lbl, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_set_style_pad_bottom(lbl, us(8), 0);
-
-  // Connection info
   bool staConnected = WiFi.status() == WL_CONNECTED;
   String ip = staConnected ? WiFi.localIP().toString() : WiFi.softAPIP().toString();
-  lv_obj_t* ip_lbl = lv_label_create(overlay);
-  if (staConnected)
-    lv_label_set_text_fmt(ip_lbl, "Connect to throttle via web browser:\nhttp://%s\nhttp://dcc-ex-cyd.local", ip.c_str());
-  else
-    lv_label_set_text_fmt(ip_lbl, "Connect to throttle via web browser:\nhttp://%s", ip.c_str());
-  lv_obj_set_style_text_font(ip_lbl, &lv_font_montserrat_12, 0);
+  lv_obj_t* panel = make_ui_panel(screen.body);
+  lv_obj_set_size(panel, LV_PCT(100), LV_SIZE_CONTENT);
+  lv_obj_set_style_pad_all(panel, us(10), 0);
+  lv_obj_t* ip_lbl = lv_label_create(panel);
+  lv_label_set_text_fmt(ip_lbl, staConnected ? "http://%s\nhttp://dcc-ex-cyd.local" : "http://%s", ip.c_str());
+  lv_obj_set_width(ip_lbl, LV_PCT(100));
+  lv_obj_set_style_text_line_space(ip_lbl, us(5), 0);
   lv_obj_set_style_text_color(ip_lbl, tc(TC_ACCENT), 0);
-  lv_obj_set_style_text_align(ip_lbl, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_set_style_pad_bottom(ip_lbl, us(20), 0);
 
-  // Red close button
-  lv_obj_t* close_btn = make_nav_btn(overlay, LV_SYMBOL_CLOSE "  Close");
-  lv_obj_set_width(close_btn, LV_PCT(60));
-
-  // Pass overlay pointer via user data so the callback can delete it
-  lv_obj_add_event_cb(close_btn, [](lv_event_t* e) {
-    lv_obj_t* overlay = (lv_obj_t*)lv_event_get_user_data(e);
-
-    // Clear the programming mode flag before rebuilding the UI
-    SettingsUI::throttleProgrammingActive = false;
-
-    // Delete the overlay first so the rebuilt tabview renders cleanly
-    lv_obj_del(overlay);
-
-    // Signal main.cpp to recreate the full tabview and all UI objects
-    Settings.dispatchEvent(SettingsClass::Event::THROTTLE_PROGRAM_EXIT);
-
-  }, LV_EVENT_CLICKED, overlay);
+  make_note(screen.body, "Trains can't be driven from here while this is open. Go back when you've finished.");
 }

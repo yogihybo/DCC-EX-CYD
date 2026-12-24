@@ -22,9 +22,6 @@ static const uint32_t DARK[TC_COUNT] = {
     /* TC_BADGE_BG         */ 0x293542,
     /* TC_BADGE_FG         */ 0xa5c3e6,
     /* TC_TEAL_BG          */ 0x293542,
-    /* TC_OVERLAY_BG       */ 0x191d21,
-    /* TC_OVERLAY_BORDER   */ 0x424d5a,
-    /* TC_OVERLAY_TEXT     */ 0xa3adb8,
     /* TC_DANGER           */ 0xbd3c39,
     /* TC_GAUGE_BG         */ 0x101419,
     /* TC_GAUGE_FACE       */ 0x101419,
@@ -60,9 +57,6 @@ static const uint32_t LIGHT[TC_COUNT] = {
     /* TC_BADGE_BG         */ 0xdee6f7,
     /* TC_BADGE_FG         */ 0x315584,
     /* TC_TEAL_BG          */ 0xdee6f7,
-    /* TC_OVERLAY_BG       */ 0xffffff,
-    /* TC_OVERLAY_BORDER   */ 0xc3ccd6,
-    /* TC_OVERLAY_TEXT     */ 0x4b5765,
     /* TC_DANGER           */ 0xbd3c39,
     /* TC_GAUGE_BG         */ 0xeef1f5,
     /* TC_GAUGE_FACE       */ 0xeef1f5,
@@ -94,24 +88,6 @@ const lv_font_t* ui_font_default() {
 lv_color_t tc(ThemeColor color) {
     bool dark = (Settings.theme == SettingsClass::Theme::DARK);
     return lv_color_hex(dark ? DARK[color] : LIGHT[color]);
-}
-
-lv_obj_t* make_danger_btn(lv_obj_t* parent, const char* label) {
-    lv_obj_t* btn = lv_btn_create(parent);
-    set_btn_tone(btn, TC_DANGER_TEXT);
-    lv_obj_t* lbl = lv_label_create(btn);
-    lv_label_set_text(lbl, label);
-    lv_obj_center(lbl);
-    return btn;
-}
-
-lv_obj_t* make_nav_btn(lv_obj_t* parent, const char* label) {
-    lv_obj_t* btn = lv_btn_create(parent);
-    set_btn_color(btn, tc(TC_SURFACE_RAISED), tc(TC_TEXT_PRIMARY));
-    lv_obj_t* lbl = lv_label_create(btn);
-    lv_label_set_text(lbl, label);
-    lv_obj_center(lbl);
-    return btn;
 }
 
 void set_btn_color(lv_obj_t* btn, lv_color_t bg, lv_color_t text) {
@@ -239,6 +215,28 @@ lv_obj_t* make_ui_btn(lv_obj_t* parent, const char* text, const lv_font_t* font)
     lv_label_set_text(lbl, text);
     lv_obj_center(lbl);
     return btn;
+}
+
+void style_key_matrix(lv_obj_t* m, ThemeColor key) {
+    const lv_style_selector_t ITEM     = LV_PART_ITEMS;
+    const lv_style_selector_t ITEM_ON       = (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_CHECKED;
+    const lv_style_selector_t ITEM_PRESSED  = (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_PRESSED;
+    const lv_style_selector_t ITEM_DISABLED = (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_DISABLED;
+    lv_obj_set_style_bg_color(m, tc(key), ITEM);
+    lv_obj_set_style_text_color(m, tc(TC_TEXT_PRIMARY), ITEM);
+    lv_obj_set_style_radius(m, 8, ITEM);
+    lv_obj_set_style_border_width(m, 0, ITEM);
+    lv_obj_set_style_shadow_width(m, 0, ITEM);
+    lv_obj_set_style_bg_color(m, tc_tint(TC_ACCENT), ITEM_ON);
+    lv_obj_set_style_text_color(m, tc(TC_BADGE_FG), ITEM_ON);
+    lv_obj_set_style_border_width(m, 1, ITEM_ON);
+    lv_obj_set_style_border_color(m, tc(TC_ACCENT), ITEM_ON);
+    lv_obj_set_style_border_width(m, 2, ITEM_PRESSED);
+    lv_obj_set_style_border_color(m, tc(TC_ACCENT), ITEM_PRESSED);
+    lv_obj_set_style_bg_color(m, tc(TC_BORDER_STRONG), ITEM_PRESSED);
+    lv_obj_set_style_bg_color(m, tc(TC_SURFACE), ITEM_DISABLED);
+    lv_obj_set_style_text_color(m, tc(TC_ICON_INACTIVE), ITEM_DISABLED);
+    lv_obj_set_style_recolor_opa(m, LV_OPA_TRANSP, ITEM_DISABLED);
 }
 
 lv_obj_t* make_ui_panel(lv_obj_t* parent) {
