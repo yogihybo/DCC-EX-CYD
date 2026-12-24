@@ -12,11 +12,9 @@ It began as a fork of [EX-T3-WiFi](https://github.com/DCC-EX/EX-T3-WiFi) and run
 </p>
 
 <p align="center">
-  <img src="docs/img/demo.webp" width="230" alt="Animation: choosing loco 60 by name, dragging the dial up to speed, switching on two functions, tapping STOP, then driving in reverse">
-  <img src="docs/img/screen_functions.webp" width="230" alt="All functions screen: 16 named buttons with icons, three of them switched on">
-  <img src="docs/img/screen_light.webp" width="230" alt="Loco tab in the light theme, with loco 4472 in reverse at speed 18">
+  <img src="docs/img/demo.webp" width="280" alt="Animation: choosing loco 60 by name, dragging the dial up to speed, switching on two functions, tapping STOP, then driving in reverse">
   <br>
-  <sub>Choosing and driving a loco (animated), all of its functions, and the light theme, on the 3.5" board.<br>Throttle pictures on this page are drawn by its own screen code running on a computer, with example locos.</sub>
+  <sub>Choosing and driving a loco on the 3.5" board.<br>Throttle pictures on this page are drawn by its own screen code running on a computer, with example locos.</sub>
 </p>
 
 > [!WARNING]
@@ -177,6 +175,12 @@ If the connection drops, the Loco tab is covered by **Connection lost** until th
 
 The first functions in a loco's list are on the Loco tab. Tap the **list** button at the bottom left for all of them; a number
 on it shows how many others are switched on. To change which come first, reorder them in the web editor.
+
+<p align="center">
+  <img src="docs/img/screen_functions.webp" width="210" alt="All functions screen: 16 named buttons with icons, three of them switched on">
+  <br>
+  <sub>The All functions screen, with three functions on.</sub>
+</p>
 
 ### Run a consist
 
