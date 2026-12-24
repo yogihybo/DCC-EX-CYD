@@ -8,10 +8,6 @@ It began as a fork of [EX-T3-WiFi](https://github.com/DCC-EX/EX-T3-WiFi) and run
 "Cheap Yellow Display" (CYD) and a 3.5" version.
 
 <p align="center">
-  <img width="150" alt="DCC-EX-CYD logo" src="https://github.com/user-attachments/assets/2af39976-d167-47b7-a795-20b3fb95266b">
-</p>
-
-<p align="center">
   <img src="docs/img/demo.webp" width="280" alt="Animation: choosing loco 60 by name, dragging the dial up to speed, switching on two functions, tapping STOP, then driving in reverse">
   <br>
   <sub>Choosing and driving a loco on the 3.5" board.<br>Throttle pictures on this page are drawn by its own screen code running on a computer, with example locos.</sub>
