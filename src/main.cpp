@@ -17,7 +17,6 @@
 #include "LVGL_Layouts.h"
 #include "lv_port_fs.h"
 
-#include "logo.h"
 #include "LocoUI.h"
 #include "AccessoriesUI.h"
 #include "PowerUI.h"
@@ -26,6 +25,7 @@
 #include "AboutUI.h"
 #include "utils/TeeStream.h"
 #include "utils/KnobButton.h"
+#include "Splash.h"
 #include "ProgramUI.h"
 #include <StreamUtils.h>
 #include <memory>
@@ -421,17 +421,12 @@ void setup() {
   });
 
   // --- SPLASH SCREEN ---
-  lv_obj_t* splash_img = lv_image_create(lv_scr_act());
-  lv_image_set_src(splash_img, &logo);
-  lv_obj_set_style_image_recolor_opa(splash_img, LV_OPA_COVER, 0);
-  lv_obj_set_style_image_recolor(splash_img, lv_color_make(50, 150, 255), 0);
-  lv_obj_center(splash_img);
-
+  lv_obj_t* splash = make_splash(lv_scr_act());
   lv_timer_handler();
-  lv_obj_del(splash_img);
+  lv_obj_del(splash); // stays on the display until the next refresh
 
   LVGL_CYD::backlight(Settings.brightness);
-  delay(2000);
+  delay(1000);
 
   setup_lvgl_layouts();
   build_ui_objects();
