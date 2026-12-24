@@ -8,7 +8,7 @@ It began as a fork of [EX-T3-WiFi](https://github.com/DCC-EX/EX-T3-WiFi) and run
 "Cheap Yellow Display" (CYD) and a 3.5" version.
 
 <p align="center">
-  <img src="docs/img/demo.webp" width="280" alt="Animation: choosing loco 60 by name, dragging the dial up to speed, switching on two functions, tapping STOP, then driving in reverse">
+  <img src="docs/img/demo.webp" width="320" alt="Animation: choosing loco 60 by name, dragging the dial up to speed, switching on two functions, tapping STOP, then driving in reverse">
   <br>
   <sub>Choosing and driving a loco on the 3.5" board.<br>Throttle pictures on this page are drawn by its own screen code running on a computer, with example locos.</sub>
 </p>
@@ -42,7 +42,7 @@ It began as a fork of [EX-T3-WiFi](https://github.com/DCC-EX/EX-T3-WiFi) and run
 - **Functions F0 to F28:** each with its own name and icon, either on/off or only while held.
 
   <p align="center">
-    <img src="docs/img/icons.webp" width="640" alt="The 16 built-in functions with their icons: headlights, bell, horn, dynamic brake, ditch lights, cab light, strobe, coupler, mute, cooling fan, prime mover, air compressor, brake squeal, smoke unit, firebox and injector">
+    <img src="docs/img/icons.webp" width="610" alt="The 16 built-in functions with their icons: headlights, bell, horn, dynamic brake, ditch lights, cab light, strobe, coupler, mute, cooling fan, prime mover, air compressor, brake squeal, smoke unit, firebox and injector">
     <br>
     <sub>The 16 functions in the built-in Extended set. There are 140 icons to choose from.</sub>
   </p>
@@ -54,9 +54,9 @@ It began as a fork of [EX-T3-WiFi](https://github.com/DCC-EX/EX-T3-WiFi) and run
 - **Web editor:** set up locos, functions, groups and consists from a phone or computer, and back everything up to one file.
 
   <p align="center">
-    <img src="docs/img/web_locos.webp" width="230" alt="Web editor on a phone: the list of locos with their addresses, names and function sets">
-    <img src="docs/img/web_loco.webp" width="230" alt="Web editor on a phone: editing a loco's address, name and functions">
-    <img src="docs/img/web_icons.webp" width="230" alt="Web editor on a phone: choosing a function icon">
+    <img src="docs/img/web_locos.webp" width="250" alt="Web editor on a phone: the list of locos with their addresses, names and function sets">
+    <img src="docs/img/web_loco.webp" width="250" alt="Web editor on a phone: editing a loco's address, name and functions">
+    <img src="docs/img/web_icons.webp" width="250" alt="Web editor on a phone: choosing a function icon">
     <br>
     <sub>The web editor on a phone: your locos, editing one, and choosing an icon.</sub>
   </p>
@@ -76,8 +76,8 @@ Both run the same features; the 3.5" simply has more room.
 | **Name in PlatformIO** | `esp32-2432S028R` | `ESP32-32E-3_5in-LCD` |
 
 <p align="center">
-  <img src="docs/img/screen_loco_cyd.webp" width="180" alt="Loco tab on the CYD, with six function buttons">
-  <img src="docs/img/screen_loco.webp" width="240" alt="Loco tab on the 3.5-inch board, with eight function buttons">
+  <img src="docs/img/screen_loco_cyd.webp" width="240" alt="Loco tab on the CYD, with six function buttons">
+  <img src="docs/img/screen_loco.webp" width="320" alt="Loco tab on the 3.5-inch board, with eight function buttons">
   <br>
   <sub>The Loco tab on the CYD (left) and the 3.5" board (right).</sub>
 </p>
@@ -144,9 +144,9 @@ Repeat steps 3 and 4 with the new version. Your locos and settings are stored se
 - **Taking over a moving loco** doesn't change its speed: the throttle reads it from the Command Station first.
 
 <p align="center">
-  <img src="docs/img/screen_select.webp" width="210" alt="Select loco screen: by address, name, group or consist, with recent locos below">
-  <img src="docs/img/screen_names.webp" width="210" alt="List of saved locos to choose from by name">
-  <img src="docs/img/screen_two_locos.webp" width="210" alt="Loco 4472 at speed 40, with arrows beside the address to switch locos">
+  <img src="docs/img/screen_select.webp" width="320" alt="Select loco screen: by address, name, group or consist, with recent locos below">
+  <img src="docs/img/screen_names.webp" width="320" alt="List of saved locos to choose from by name">
+  <img src="docs/img/screen_two_locos.webp" width="320" alt="Loco 4472 at speed 40, with arrows beside the address to switch locos">
   <br>
   <sub>Choosing a loco, picking one by name, and driving with two locos selected.</sub>
 </p>
@@ -164,8 +164,8 @@ to stop every train. Check the [wiring](docs/HARDWARE.md#rotary-encoder) first.
 If the connection drops, the Loco tab is covered by **Connection lost** until the throttle reconnects.
 
 <p align="center">
-  <img src="docs/img/screen_stopped.webp" width="210" alt="Loco tab after STOP: speed 0, marked Stopped">
-  <img src="docs/img/screen_offline.webp" width="210" alt="Connection lost warning: your train may still be moving, this throttle can't stop it">
+  <img src="docs/img/screen_stopped.webp" width="320" alt="Loco tab after STOP: speed 0, marked Stopped">
+  <img src="docs/img/screen_offline.webp" width="320" alt="Connection lost warning: your train may still be moving, this throttle can't stop it">
   <br>
   <sub>After pressing STOP, and when the connection is lost.</sub>
 </p>
@@ -176,7 +176,7 @@ The first functions in a loco's list are on the Loco tab. Tap the **list** butto
 on it shows how many others are switched on. To change which come first, reorder them in the web editor.
 
 <p align="center">
-  <img src="docs/img/screen_functions.webp" width="210" alt="Functions screen: 16 named buttons with icons, three of them switched on">
+  <img src="docs/img/screen_functions.webp" width="320" alt="Functions screen: 16 named buttons with icons, three of them switched on">
   <br>
   <sub>The Functions screen, with three functions on.</sub>
 </p>
@@ -187,7 +187,7 @@ Tap the address and choose **By consist**. Tap the blue button beside a saved co
 one. The dial, direction buttons and STOP then control all of its locos together.
 
 <p align="center">
-  <img src="docs/img/screen_consist.webp" width="210" alt="Loco tab driving the consist Freight double header: 4472, 1501 and 60">
+  <img src="docs/img/screen_consist.webp" width="320" alt="Loco tab driving the consist Freight double header: 4472, 1501 and 60">
   <br>
   <sub>Driving a three-loco consist. The lead loco is in blue.</sub>
 </p>
@@ -207,8 +207,8 @@ one. The dial, direction buttons and STOP then control all of its locos together
   **unjoining cuts the power**.
 
 <p align="center">
-  <img src="docs/img/screen_turnouts.webp" width="210" alt="Acc tab: turnouts listed by name, with thrown ones in amber">
-  <img src="docs/img/screen_power.webp" width="210" alt="Pwr tab: main and programming tracks both on">
+  <img src="docs/img/screen_turnouts.webp" width="320" alt="Acc tab: turnouts listed by name, with thrown ones in amber">
+  <img src="docs/img/screen_power.webp" width="320" alt="Pwr tab: main and programming tracks both on">
   <br>
   <sub>Turnouts and track power.</sub>
 </p>
@@ -228,7 +228,7 @@ saved loco, the throttle offers to keep its name, functions and groups. Saved co
 - **Single CV:** read or write any CV, as a number or bit by bit, or reset the decoder.
 
 <p align="center">
-  <img src="docs/img/screen_cv.webp" width="210" alt="Loco 4472 read from the programming track: address and speed settings, with two changes in blue ready to write">
+  <img src="docs/img/screen_cv.webp" width="320" alt="Loco 4472 read from the programming track: address and speed settings, with two changes in blue ready to write">
   <br>
   <sub>Two changes, ready to write.</sub>
 </p>
@@ -241,7 +241,7 @@ saved loco, the throttle offers to keep its name, functions and groups. Saved co
 4. Make your changes, press **Save**, then tap the back arrow on the throttle.
 
 <p align="center">
-  <img src="docs/img/screen_editing.webp" width="210" alt="Throttle programming screen showing the web addresses to open">
+  <img src="docs/img/screen_editing.webp" width="320" alt="Throttle programming screen showing the web addresses to open">
   <br>
   <sub>While the editor is available, the throttle shows the addresses to open.</sub>
 </p>
