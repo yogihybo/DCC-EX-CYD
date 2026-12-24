@@ -99,7 +99,7 @@ ProgramUI::ProgramUI(DCCEXProtocol& dccex, lv_obj_t* parent)
     // Common CV preset chips
     struct Preset { const char* name; uint16_t cv; };
     const Preset presets[] = {
-        {"Address", 1}, {"Accel", 3}, {"Decel", 4}, {"V-Max", 5}, {"Steps", 29}
+        {"Addr", 1}, {"Accel", 3}, {"Decel", 4}, {"V-Max", 5}, {"Steps", 29}
     };
 
     lv_obj_t* chips_row = make_row(26);

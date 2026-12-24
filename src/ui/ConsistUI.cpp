@@ -121,9 +121,15 @@ void ConsistUI::_showList() {
                     lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
                     lv_obj_t* lbl = lv_label_create(row);
-                    lv_label_set_text_fmt(lbl, "%s  (%d)", name.c_str(), memberCount);
-                    lv_label_set_long_mode(lbl, LV_LABEL_LONG_CLIP);
+                    lv_label_set_text(lbl, name.c_str());
+                    lv_label_set_long_mode(lbl, LV_LABEL_LONG_DOT);
+                    lv_obj_set_height(lbl, lv_font_get_line_height(ui_font_default())); // one line
                     lv_obj_set_flex_grow(lbl, 1);
+
+                    // Separate label, so a long name can't push the count out
+                    lv_obj_t* count_lbl = lv_label_create(row);
+                    lv_label_set_text_fmt(count_lbl, "(%d)", memberCount);
+                    lv_obj_set_style_text_color(count_lbl, tc(TC_TEXT_SECONDARY), 0);
 
                     // Store lead address from first member
                     int leadAddr = doc["members"][0]["address"] | -1;

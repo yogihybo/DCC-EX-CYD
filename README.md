@@ -8,11 +8,15 @@ It began as a fork of [EX-T3-WiFi](https://github.com/DCC-EX/EX-T3-WiFi) and run
 "Cheap Yellow Display" (CYD) and a 3.5" version.
 
 <p align="center">
-  <img width="200" height="208" alt="DCC-EX-CYD logo" src="https://github.com/user-attachments/assets/2af39976-d167-47b7-a795-20b3fb95266b" />
-  &nbsp;&nbsp;&nbsp;
-  <img width="240" height="320" alt="The throttle's screens in use" src="https://github.com/user-attachments/assets/9874b84a-8a53-43a8-b8d1-99b7c4208b3f" />
+  <img width="150" alt="DCC-EX-CYD logo" src="https://github.com/user-attachments/assets/2af39976-d167-47b7-a795-20b3fb95266b">
+</p>
+
+<p align="center">
+  <img src="docs/img/screen_loco.webp" width="230" alt="Loco tab: loco 60 at speed 64, with a speed dial, function buttons down each side, direction buttons and a red STOP button">
+  <img src="docs/img/screen_functions.webp" width="230" alt="All functions screen: 16 named buttons with icons, three of them switched on">
+  <img src="docs/img/screen_light.webp" width="230" alt="Loco tab in the light theme, with loco 4472 in reverse at speed 18">
   <br>
-  <sub>The throttle in use. This recording shows an earlier version of the screens.</sub>
+  <sub>Driving a loco, all of its functions, and the light theme, on the 3.5" board.<br>Throttle pictures on this page are drawn by its own screen code running on a computer, with example locos.</sub>
 </p>
 
 > [!WARNING]
@@ -76,6 +80,13 @@ Both run the same features; the 3.5" simply has more room.
 | **Battery reading** | Needs one wire soldered | Built in |
 | **Name in PlatformIO** | `esp32-2432S028R` | `ESP32-32E-3_5in-LCD` |
 
+<p align="center">
+  <img src="docs/img/screen_loco_cyd.webp" width="180" alt="Loco tab on the CYD, with six function buttons">
+  <img src="docs/img/screen_loco.webp" width="240" alt="Loco tab on the 3.5-inch board, with eight function buttons">
+  <br>
+  <sub>The Loco tab on the CYD (left) and the 3.5" board (right).</sub>
+</p>
+
 You also need a DCC-EX Command Station with WiFi, and power: a USB supply, or a LiPo battery with a USB charging board.
 
 **Optional:**
@@ -138,6 +149,14 @@ Repeat steps 3 and 4 with the new version. Your locos and settings are stored se
   address and choose **Release**.
 - **Taking over a moving loco** doesn't change its speed: the throttle reads it from the Command Station first.
 
+<p align="center">
+  <img src="docs/img/screen_select.webp" width="210" alt="Select Locomotive menu: by address, name, group or consist, with recent locos below">
+  <img src="docs/img/screen_names.webp" width="210" alt="List of saved locos to choose from by name">
+  <img src="docs/img/screen_two_locos.webp" width="210" alt="Loco 4472 at speed 40, with arrows beside the address to switch locos">
+  <br>
+  <sub>Choosing a loco, picking one by name, and driving with two locos selected.</sub>
+</p>
+
 ### Stop
 
 | | |
@@ -147,10 +166,28 @@ Repeat steps 3 and 4 with the new version. Your locos and settings are stored se
 
 If the connection drops, the Loco tab is covered by **Connection lost** until the throttle reconnects.
 
+<p align="center">
+  <img src="docs/img/screen_stopped.webp" width="210" alt="Loco tab after STOP: speed 0, marked Stopped">
+  <img src="docs/img/screen_offline.webp" width="210" alt="Connection lost warning: your train may still be moving, this throttle can't stop it">
+  <br>
+  <sub>After pressing STOP, and when the connection is lost.</sub>
+</p>
+
 ### Use functions
 
 The first functions in a loco's list are on the Loco tab. Tap the **list** button at the bottom left for all of them; a number
 on it shows how many others are switched on. To change which come first, reorder them in the web editor.
+
+### Run a consist
+
+Tap the address and choose **By Consist**. Tap the green button beside a saved consist to drive it, or **+ New Consist** to build
+one. The dial, direction buttons and STOP then control all of its locos together.
+
+<p align="center">
+  <img src="docs/img/screen_consist.webp" width="210" alt="Loco tab driving the consist Freight double header: 4472, 1501 and 60">
+  <br>
+  <sub>Driving a three-loco consist. The lead loco is in blue.</sub>
+</p>
 
 ### Turnouts, power and CVs
 
@@ -160,12 +197,26 @@ on it shows how many others are switched on. To change which come first, reorder
   **unjoining cuts the power**.
 - **Set › Loco programming:** read or write a loco's address and CVs. Put only that loco on the programming track.
 
+<p align="center">
+  <img src="docs/img/screen_turnouts.webp" width="210" alt="Acc tab: turnout 12 thrown, with recent addresses">
+  <img src="docs/img/screen_power.webp" width="210" alt="Pwr tab: main and programming tracks both on">
+  <img src="docs/img/screen_cv.webp" width="210" alt="Program CVs screen: read and write addresses, CVs and bits">
+  <br>
+  <sub>Turnouts, track power and CV programming.</sub>
+</p>
+
 ### Set up locos in the web editor
 
 1. **Stop your trains.** This throttle can't drive while the editor is open.
 2. On the throttle, choose **Set › Throttle programming**.
 3. On a phone or computer on the same network, open the address it shows, or **http://dcc-ex-cyd.local**.
 4. Make your changes, press **Save**, then press **Close** on the throttle.
+
+<p align="center">
+  <img src="docs/img/screen_editing.webp" width="210" alt="Throttle Programming Mode screen showing the web addresses to open">
+  <br>
+  <sub>While the editor is available, the throttle shows the addresses to open.</sub>
+</p>
 
 | Tab | What it's for |
 |---|---|

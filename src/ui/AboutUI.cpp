@@ -63,7 +63,7 @@ AboutUI::AboutUI(DCCEXProtocol& dccex, lv_obj_t* parent) {
   lv_label_set_text(t3_ver, version.c_str());
 
   lv_obj_t* platform_lbl = lv_label_create(content);
-  lv_label_set_text_fmt(platform_lbl, "Platform: ESP32 (%s)", ESP.getChipModel());
+  lv_label_set_text_fmt(platform_lbl, "Chip: %s", ESP.getChipModel());
 
   _memLbl = lv_label_create(content);
   lv_label_set_text_fmt(_memLbl, "Free RAM: %d KB", ESP.getFreeHeap() / 1024);

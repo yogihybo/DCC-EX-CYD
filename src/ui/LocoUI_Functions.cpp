@@ -223,6 +223,37 @@ void LocoUI::showFunctionBadge() {
     }
 }
 
+// Fits a function name to its button: one line, else two split at a space, else
+// shortened. Measured rather than counted, since letters vary a lot in width.
+static String fitName(const String& name, int maxW, bool twoLines) {
+    const lv_font_t* font = &lv_font_montserrat_10;
+    auto width = [font](const String& s) {
+        lv_point_t size;
+        lv_text_get_size(&size, s.c_str(), font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+        return (int)size.x;
+    };
+    auto shorten = [&](String s) -> String {
+        if (width(s) <= maxW) return s;
+        while (s.length() > 1 && width(s + "..") > maxW) {
+            // Drop whole UTF-8 characters
+            while (s.length() > 1 && ((uint8_t)s[s.length() - 1] & 0xC0) == 0x80) s.remove(s.length() - 1);
+            s.remove(s.length() - 1);
+        }
+        s.trim();
+        return s + "..";
+    };
+
+    if (width(name) <= maxW) return name;
+    int split = -1;
+    if (twoLines) {
+        // The last space that still leaves a first line that fits
+        for (int i = name.indexOf(' '); i > 0; i = name.indexOf(' ', i + 1))
+            if (split < 0 || width(name.substring(0, i)) <= maxW) split = i;
+    }
+    if (split < 0) return shorten(name);
+    return shorten(name.substring(0, split)) + "\n" + shorten(name.substring(split + 1));
+}
+
 // ── All functions screen ─────────────────────────────────────────────────────
 // One button matrix draws every function, so it costs a single widget rather
 // than two or three per function, and only while it's open.
@@ -231,13 +262,18 @@ void LocoUI::openFunctionGrid() {
     if (_gridScreen || _loco.address == 0 || _fns.empty()) return;
 
     static constexpr int COLS = 4;
-    static constexpr int MIN_ROWS = 7; // 28 functions; keeps button size steady for smaller sets
     const bool big = LAYOUT.btn >= 50;
+    // Button height is set for at least this many rows, so small sets don't get
+    // huge buttons. The CYD needs 5 or fewer to have room for two-line names.
+    const int MIN_ROWS = big ? 7 : 5;
     const int W = lv_display_get_horizontal_resolution(lv_display_get_default());
     const int H = lv_display_get_vertical_resolution(lv_display_get_default());
     const int m = LAYOUT.margin;
     const int headH = big ? 46 : 36;
     const int gap = big ? 6 : 4;
+    // Tighter across on the CYD, so "Headlights" fits
+    const int gridX = big ? m : 4;
+    const int colGap = big ? gap : 2;
 
     _gridScreen = lv_obj_create(lv_layer_top());
     lv_obj_set_size(_gridScreen, LV_PCT(100), LV_PCT(100));
@@ -278,7 +314,10 @@ void LocoUI::openFunctionGrid() {
 
     const int count = _fns.size();
     const int rows  = (count + COLS - 1) / COLS;
-    const size_t maxName = big ? 11 : 8;
+    const int top   = 2 * m + headH;
+    const int cellH = (H - m - top - (max(rows, MIN_ROWS) - 1) * gap) / max(rows, MIN_ROWS);
+    const int cellW = (W - 2 * gridX - (COLS - 1) * colGap) / COLS;
+    const bool twoLines = cellH >= 44;
 
     // Text first, then pointers to it: growing the vector would move the strings
     _gridText.clear();
@@ -290,7 +329,7 @@ void LocoUI::openFunctionGrid() {
             cp_to_utf8(def.idleIcon, utf8);
             text = String(utf8) + "\n";
         }
-        text += def.name.length() > maxName ? def.name.substring(0, maxName) : def.name;
+        text += fitName(def.name, cellW, twoLines);
         _gridText.push_back(text);
     }
     _gridMap.clear();
@@ -301,24 +340,21 @@ void LocoUI::openFunctionGrid() {
     }
     _gridMap.push_back("");
 
-    const int top   = 2 * m + headH;
-    const int cellH = (H - m - top - (max(rows, MIN_ROWS) - 1) * gap) / max(rows, MIN_ROWS);
-
     _grid = lv_buttonmatrix_create(_gridScreen);
-    lv_obj_set_pos(_grid, m, top);
-    lv_obj_set_size(_grid, W - 2 * m, rows * cellH + (rows - 1) * gap);
+    lv_obj_set_pos(_grid, gridX, top);
+    lv_obj_set_size(_grid, W - 2 * gridX, rows * cellH + (rows - 1) * gap);
     lv_obj_set_style_bg_opa(_grid, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(_grid, 0, 0);
     lv_obj_set_style_pad_all(_grid, 0, 0);
     lv_obj_set_style_pad_row(_grid, gap, 0);
-    lv_obj_set_style_pad_column(_grid, gap, 0);
+    lv_obj_set_style_pad_column(_grid, colGap, 0);
 
     const lv_style_selector_t ITEM         = LV_PART_ITEMS;
     const lv_style_selector_t ITEM_ON      = (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_CHECKED;
     const lv_style_selector_t ITEM_PRESSED = (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_PRESSED;
     lv_obj_set_style_text_font(_grid, &gridFont, ITEM);
     lv_obj_set_style_text_align(_grid, LV_TEXT_ALIGN_CENTER, ITEM);
-    lv_obj_set_style_text_line_space(_grid, big ? 0 : -6, ITEM);
+    lv_obj_set_style_text_line_space(_grid, -6, ITEM);
     lv_obj_set_style_text_color(_grid, tc(TC_TEXT_SECONDARY), ITEM);
     lv_obj_set_style_bg_color(_grid, tc(TC_SURFACE), ITEM);
     lv_obj_set_style_radius(_grid, 8, ITEM);
