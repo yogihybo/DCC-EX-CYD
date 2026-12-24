@@ -8,8 +8,10 @@ constexpr uint32_t VERSION_TO_INT32(uint8_t major, uint8_t minor, uint8_t patch)
 }
 
 const uint8_t T3_VERSION_MAJOR = 0;
-const uint8_t T3_VERSION_MINOR = 1;
-const uint8_t T3_VERSION_PATCH = 1;
+const uint8_t T3_VERSION_MINOR = 2;
+const uint8_t T3_VERSION_PATCH = 0;
 const uint32_t T3_VERSION = VERSION_TO_INT32(T3_VERSION_MAJOR, T3_VERSION_MINOR, T3_VERSION_PATCH);
+// Shown to people, and must match the release's tag without its "v"
+const char T3_VERSION_NAME[] = "0.2.0-alpha.1";
 
 #endif

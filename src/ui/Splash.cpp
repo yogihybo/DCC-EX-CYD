@@ -64,8 +64,8 @@ lv_obj_t* make_splash(lv_obj_t* parent) {
         lv_obj_set_style_text_color(lbl, tc(color), 0);
         lv_obj_align(lbl, align, 0, y);
     };
-    char version[24];
-    snprintf(version, sizeof(version), "Version %d.%d.%d", T3_VERSION_MAJOR, T3_VERSION_MINOR, T3_VERSION_PATCH);
+    char version[32];
+    snprintf(version, sizeof(version), "Version %s", T3_VERSION_NAME);
     text("DCC-EX-CYD", &overpass_29, TC_TEXT_PRIMARY, LV_ALIGN_TOP_MID, TEXT_Y);
     text("Pocket-sized control", &overpass_17, TC_ACCENT, LV_ALIGN_TOP_MID, TEXT_Y + 40);
     text(version, &overpass_13, TC_TEXT_MUTED, LV_ALIGN_BOTTOM_MID, -14);

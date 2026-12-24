@@ -280,7 +280,7 @@ void ThrottleServer::begin() {
     cs["port"] = Settings.CS.port();
 
     String version("v");
-    version += T3_VERSION_MAJOR; version += "."; version += T3_VERSION_MINOR; version += "."; version += T3_VERSION_PATCH;
+    version += T3_VERSION_NAME;
     cs["version"] = version;
     cs["free_ram"] = ESP.getFreeHeap() / 1024;
     cs["ip"] = WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : WiFi.softAPIP().toString();

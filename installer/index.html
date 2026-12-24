@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install DCC-EX-CYD</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+<style>
+:root { color-scheme: light dark; --bg: #f6f7f8; --card: #fff; --line: #ccd3d9; --text: #14181c; --dim: #5b6770; --blue: #2f5f96; --amber: #96601a; }
+@media (prefers-color-scheme: dark) { :root { --bg: #101418; --card: #1a2026; --line: #38424c; --text: #f0f3f5; --dim: #9aa7b1; --blue: #7ba7d4; --amber: #d9a55b; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { margin: 0; font-size: 28px; }
+h2 { margin: 36px 0 10px; font-size: 18px; }
+p { margin: 8px 0; }
+.dim { color: var(--dim); }
+.warn { margin-top: 20px; padding: 12px 14px; border: 1px solid var(--amber); border-radius: 10px; }
+.warn b { color: var(--amber); }
+fieldset { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+label { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding: 16px 10px; text-align: center; background: var(--card); border: 2px solid var(--line); border-radius: 12px; cursor: pointer; }
+label:has(:checked) { border-color: var(--blue); }
+label:has(:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
+label input { position: absolute; opacity: 0; }
+label img { border-radius: 6px; margin-bottom: 8px; }
+label small { color: var(--dim); }
+button { font: inherit; font-weight: 600; padding: 12px 28px; color: var(--bg); background: var(--blue); border: 0; border-radius: 10px; cursor: pointer; }
+a { color: var(--blue); }
+li { margin: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Install DCC-EX-CYD</h1>
+<p class="dim">Version {{VERSION}}</p>
+<div class="warn"><b>This is an early test version.</b> Keep another way to stop your trains within reach, such as the track power switch.</div>
+
+<h2>1. Choose your board</h2>
+<fieldset aria-label="Board">
+  <label><input type="radio" name="board" value="esp32-2432S028R"><img src="cyd.webp" height="150" alt=""><b>2.8" CYD</b><small>ESP32-2432S028R</small></label>
+  <label><input type="radio" name="board" value="ESP32-32E-3_5in-LCD"><img src="big.webp" height="200" alt=""><b>3.5"</b><small>ESP32-32E, ST7796 screen</small></label>
+</fieldset>
+<p class="dim">The installer can't tell them apart. If the screen stays blank or looks wrong afterwards, install the other one.</p>
+
+<h2>2. Connect it and install</h2>
+<p>Plug the board into this computer with a USB <b>data</b> cable, then choose its port when asked.</p>
+<p id="pick" class="dim">Choose a board first.</p>
+<esp-web-install-button id="install" hidden>
+  <button slot="activate">Install</button>
+  <p slot="unsupported">This browser can't install over USB. Use Chrome or Edge on a computer, or <a href="{{RELEASES}}">download the file</a> and flash it yourself.</p>
+  <p slot="not-allowed">Installing only works from a secure (https) page.</p>
+</esp-web-install-button>
+<p><b>Updating?</b> Leave "Erase device" unticked to keep your locos and settings. Download a backup from the web editor first.</p>
+
+<h2>3. Set it up</h2>
+<ol>
+  <li>On the throttle, open <b>Set</b> and choose <b>Calibrate touch screen</b>.</li>
+  <li>Choose <b>WiFi setup</b> and enter your network and Command Station details.</li>
+  <li>Test <b>STOP</b> with a slow loco before anything else.</li>
+</ol>
+
+<h2>If it doesn't connect</h2>
+<ul>
+  <li>No port listed? Try another cable, as many only charge. The CYD may also need the CH340 USB driver.</li>
+  <li>Stuck on "Connecting"? Hold the board's BOOT button while it starts.</li>
+</ul>
+<p><a href="{{REPO}}">Instructions and source code</a> · <a href="{{REPO}}/issues">Report a problem</a></p>
+</main>
+<script>
+const button = document.getElementById('install'), pick = document.getElementById('pick');
+function choose() {
+  const board = document.querySelector('[name=board]:checked');
+  if (!board) return;
+  button.manifest = `manifest-${board.value}.json`;
+  button.hidden = false;
+  pick.hidden = true;
+}
+document.querySelectorAll('[name=board]').forEach(r => r.addEventListener('change', choose));
+choose();
+</script>
+</body>
+</html>

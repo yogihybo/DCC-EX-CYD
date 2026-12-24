@@ -20,7 +20,7 @@ AboutUI::AboutUI(lv_event_cb_t onBack, void* user) {
   add_heading("Throttle");
 
   String version("Version: ");
-  version += T3_VERSION_MAJOR; version += "."; version += T3_VERSION_MINOR; version += "."; version += T3_VERSION_PATCH;
+  version += T3_VERSION_NAME;
   lv_obj_t* t3_ver = lv_label_create(content);
   lv_label_set_text(t3_ver, version.c_str());
 

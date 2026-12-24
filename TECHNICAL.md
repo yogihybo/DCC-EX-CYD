@@ -131,7 +131,6 @@ DCC-EX-CYD/
 | Script | What it does |
 |--------|-------------|
 | `data_gzip.py` | Compresses `data/` → `data.gz/` before flashing the LittleFS image |
-| `build_release.py` | Post-build: packages firmware + filesystem into a release ZIP |
 | `upload_website.py` | Adds the **Upload Website FS** task: builds and uploads only the website partition, over USB |
 
 ### Partition table (`partitions.csv`)
@@ -426,7 +425,7 @@ The lead loco is first. The web editor allows up to 8.
 | Script | Location | Purpose |
 |--------|----------|---------|
 | `data_gzip.py` | root | PlatformIO extra-script. Walks `data/` and gzip-compresses each file into `data.gz/` before the LittleFS image is built |
-| `build_release.py` | root | Post-build extra-script. Collects the compiled firmware `.bin` and LittleFS image into a versioned release archive |
+| `tools/make_installer.py` | root | Turns finished builds into the web installer and one full image per board, in `dist/`. Run by `.github/workflows/release.yml`; see its first lines for use |
 | `upload_website.py` | root | Uploads only the `website` LittleFS partition (avoids full flash for web-only changes) |
 | `emulators/cs_emulator.py` | root | Python TCP server that emulates a DCC-EX Command Station. Useful for development without hardware |
 | `emulators/throttle_server_emulator.py` | root | Runs the web editor on a computer, without a throttle |
@@ -467,6 +466,18 @@ The lead loco is first. The web editor allows up to 8.
 
 ### No-comment default
 Only add a comment when the *why* is non-obvious. Method names and variable names should be self-documenting. Existing comments in the codebase follow this rule — do not add boilerplate or JSDoc blocks.
+
+---
+
+## Releasing
+
+1. Test on real boards. To try the installer itself, build both boards and their website images, run
+   `python tools/make_installer.py`, then `python -m http.server -d dist/site` and open `http://localhost:8000` in Chrome.
+2. Set the version in `include/Version.h`: both the numbers and `T3_VERSION_NAME`.
+3. Push a tag of the same name, such as `v0.2.0-alpha.1`. GitHub then builds both boards, and publishes a release and the install
+   page. A name with a `-` in it is marked as a pre-release. This needs **Settings › Pages › Source** set to **GitHub Actions** once.
+
+Library and platform versions are exact in `platformio.ini`, so a release is built from what was tested.
 
 ---
 

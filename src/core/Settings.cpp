@@ -13,10 +13,11 @@ void SettingsClass::load() {
     version = doc["version"] | version;
 
     // Version in `settings.json` is older so check for upgrade paths and save any update changes
+    bool upgraded = false;
     if (version < T3_VERSION) {
       upgrade(doc);
       version = T3_VERSION;
-      save();
+      upgraded = true;
     }
 
     rotation = doc["rotation"] | rotation;
@@ -45,6 +46,8 @@ void SettingsClass::load() {
         if (a != 0) recentLocos[recentLocoCount++] = a;
       }
     }
+
+    if (upgraded) save(); // only now, or it would overwrite them with the defaults
   } else {
     init();
   }
