@@ -303,4 +303,5 @@ a modified version, it must stay under GPL-3.0, keep these credits and make its 
 - **[XPT2046_Bitbang_Arduino_Library](https://github.com/TheNitek/XPT2046_Bitbang_Arduino_Library)** — software-SPI touch driver used on the CYD.
 - **[TFT_eSPI](https://github.com/Bodmer/TFT_eSPI)** — display driver (used directly for the 3.5" board's shared-bus touch).
 - **[ArduinoJson](https://arduinojson.org/)**, **[ESPAsyncWebServer](https://github.com/mathieucarbou/ESPAsyncWebServer)**, **[StreamUtils](https://github.com/bblanchon/ArduinoStreamUtils)**, **[AiEsp32RotaryEncoder](https://github.com/igorantolic/ai-esp32-rotary-encoder)**.
+- **[Overpass](https://github.com/RedHatOfficial/Overpass)** — the throttle's text font (SIL Open Font License 1.1).
 - Icons are original to this project: see [FONTS.md](FONTS.md).
