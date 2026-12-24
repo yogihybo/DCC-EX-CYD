@@ -25,6 +25,7 @@ class SettingsUI : public UIView {
 
     lv_obj_t* _brightnessLbl;
     lv_obj_t* _autoDimLbl;
+    lv_obj_t* _knobButtonLbl;
     lv_obj_t* _eStopDelayLbl;
 
     lv_obj_t* _apModeLbl;
@@ -39,7 +40,9 @@ class SettingsUI : public UIView {
     static void storage_mode_event_cb(lv_event_t * e);
     static void sd_format_event_cb(lv_event_t * e);
     static void sd_format_confirm_event_cb(lv_event_t * e);
+    static void knob_button_event_cb(lv_event_t * e);
     static void estop_delay_event_cb(lv_event_t * e);
+    void setKnobButton(bool on);
     static void brightness_btn_event_cb(lv_event_t * e);
     static void brightness_event_cb(lv_event_t * e);
     static void auto_dim_event_cb(lv_event_t * e);

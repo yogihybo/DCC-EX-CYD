@@ -25,6 +25,7 @@
 #include "WiFiUI.h"
 #include "AboutUI.h"
 #include "utils/TeeStream.h"
+#include "utils/KnobButton.h"
 #include "ProgramUI.h"
 #include <StreamUtils.h>
 #include <memory>
@@ -132,9 +133,8 @@ volatile bool csIsConnected = false;
 volatile bool csConnectPending = false;
 Locos locos;
 ThrottleServer throttleServer;
-AiEsp32RotaryEncoder rotaryEncoder(ENCODER_CLK_PIN, ENCODER_DT_PIN, ENCODER_BTN_PIN, -1, 2);
+AiEsp32RotaryEncoder rotaryEncoder(ENCODER_CLK_PIN, ENCODER_DT_PIN, -1, -1, 2); // checkKnobButton() reads the button
 void IRAM_ATTR encoderISR()       { rotaryEncoder.readEncoder_ISR(); }
-void IRAM_ATTR encoderButtonISR() { rotaryEncoder.readButton_ISR(); }
 DNSServer dns;
 bool ap_active = false;
 
@@ -208,14 +208,10 @@ public:
   void receivedTurnoutAction(int turnoutId, bool thrown) override {
     if (accUI) accUI->receivedTurnoutAction(turnoutId, thrown);
   }
-
-  void receivedTurnoutList() override {
-    if (accUI) accUI->receivedTurnoutList();
-  }
 };
 
 AppDelegate appDelegate;
-DCCEXProtocol dccexProtocol;
+DCCEXProtocol dccexProtocol(500, 100); // up to 99 turnouts in its list
 
 void build_ui_objects() {
   create_main_ui();
@@ -227,6 +223,34 @@ void build_ui_objects() {
     locoUI->selectLoco(address);
     lv_tabview_set_active(main_tabview, 0, LV_ANIM_OFF);
   };
+}
+
+// Press stops the current loco, holding it stops every train
+static void checkKnobButton() {
+  static KnobButton button;
+  static bool pinReady = false;
+  bool usable = Settings.knobButton && locoUI;
+#ifdef ST7796_DRIVER
+  usable = usable && SD.cardType() == CARD_NONE; // the pin is also the SD card's data line
+#endif
+  if (!usable) { button.reset(); return; }
+
+  // Only claimed once in use: on the 3.5" this would cut off an SD card
+  if (!pinReady) {
+    pinMode(ENCODER_BTN_PIN, ENCODER_BTN_PIN >= 34 ? INPUT : INPUT_PULLUP); // 34-39 have no pull-ups
+    pinReady = true;
+  }
+
+  switch (button.update(digitalRead(ENCODER_BTN_PIN) == LOW, millis(), Settings.emergencyStopDelay * 1000UL)) {
+    case KnobButton::Event::PRESS:
+      lv_display_trigger_activity(NULL);
+      locoUI->stopLoco();
+      break;
+    case KnobButton::Event::HOLD:
+      locoUI->stopAll();
+      break;
+    case KnobButton::Event::NONE: break;
+  }
 }
 
 void keepWiFiAlive(void *) {
@@ -511,7 +535,7 @@ void setup() {
 
   // Rotary encoder
   rotaryEncoder.begin();
-  rotaryEncoder.setup(encoderISR, encoderButtonISR);
+  rotaryEncoder.setup(encoderISR);
   rotaryEncoder.setBoundaries(-10000, 10000, false);
   lv_timer_create([](lv_timer_t*) {
       static const uint16_t accelValues[] = { 0, 10, 20, 40 };
@@ -532,20 +556,7 @@ void setup() {
           }
       }
 
-      // Button long press – E-Stop (currently disabled)
-      // static uint32_t btnDownSince = 0;
-      // static bool btnFired = false;
-      // if (rotaryEncoder.isEncoderButtonDown()) {
-      //     if (btnDownSince == 0) btnDownSince = millis();
-      //     else if (!btnFired && millis() - btnDownSince >= (uint32_t)Settings.emergencyStopDelay * 1000U) {
-      //         dccexProtocol.emergencyStop();
-      //         Serial.printf("[DCC] Emergency stop triggered\n");
-      //         btnFired = true;
-      //     }
-      // } else {
-      //     btnDownSince = 0;
-      //     btnFired = false;
-      // }
+      checkKnobButton();
   }, 20, nullptr);
 
   // Set delegate before connecting
@@ -567,6 +578,7 @@ void loop() {
     if (xSemaphoreTake(lvgl_mutex, portMAX_DELAY) == pdTRUE) {
       set_header_cs_status(true);
       if (locoUI) locoUI->setConnected(true);
+      if (accUI) accUI->setConnected(true);
       xSemaphoreGive(lvgl_mutex);
     }
   }
@@ -579,6 +591,7 @@ void loop() {
       Serial.printf("[DCC] Command Station disconnected\n");
       set_header_cs_status(false);
       if (locoUI) locoUI->setConnected(false);
+      if (accUI) accUI->setConnected(false);
     }
 
     // Process CS protocol (delegate callbacks fire here, already holding mutex)

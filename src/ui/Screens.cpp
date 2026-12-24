@@ -109,6 +109,23 @@ lv_obj_t* make_note(lv_obj_t* parent, const char* text) {
     return lbl;
 }
 
+static int text_width(const String& text, const lv_font_t* font) {
+    lv_point_t size;
+    lv_text_get_size(&size, text.c_str(), font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    return size.x;
+}
+
+String fit_text(String s, const lv_font_t* font, int maxW) {
+    if (text_width(s, font) <= maxW) return s;
+    while (s.length() > 1 && text_width(s + "..", font) > maxW) {
+        // Drop whole UTF-8 characters
+        while (s.length() > 1 && ((uint8_t)s[s.length() - 1] & 0xC0) == 0x80) s.remove(s.length() - 1);
+        s.remove(s.length() - 1);
+    }
+    s.trim();
+    return s + "..";
+}
+
 lv_obj_t* make_btn_row(lv_obj_t* parent, int height) {
     lv_obj_t* row = lv_obj_create(parent);
     plain(row);

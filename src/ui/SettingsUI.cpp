@@ -123,8 +123,12 @@ SettingsUI::SettingsUI(DCCEXProtocol& dccex, lv_obj_t* parent) : _dccex(dccex), 
   make_name(b, "Encoder acceleration");
   _accelLbl = make_badge(b, accelLabels[Settings.LocoUI.acceleration], VAL_BG, VAL_FG);
 
+  b = make_row(knob_button_event_cb);
+  make_name(b, "Knob button stops");
+  _knobButtonLbl = make_badge(b, Settings.knobButton ? "On" : "Off", VAL_BG, VAL_FG);
+
   b = make_row(estop_delay_event_cb);
-  make_name(b, "E-stop hold time");
+  make_name(b, "Knob hold: stop all");
   snprintf(buf, sizeof(buf), "%ds", Settings.emergencyStopDelay);
   _eStopDelayLbl = make_badge(b, buf, VAL_BG, VAL_FG);
 
@@ -197,6 +201,28 @@ void SettingsUI::accel_event_cb(lv_event_t * e) {
   if (++Settings.LocoUI.acceleration > 3) Settings.LocoUI.acceleration = 0;
   lv_label_set_text_fmt(ui->_accelLbl, "%s", accelLabels[Settings.LocoUI.acceleration]);
   Settings.save();
+}
+
+void SettingsUI::setKnobButton(bool on) {
+  Settings.knobButton = on;
+  lv_label_set_text(_knobButtonLbl, on ? "On" : "Off");
+  Settings.save();
+}
+
+void SettingsUI::knob_button_event_cb(lv_event_t * e) {
+  SettingsUI* ui = (SettingsUI*)lv_event_get_user_data(e);
+  if (Settings.knobButton) { ui->setKnobButton(false); return; }
+#ifdef ST7796_DRIVER
+  Popup p = make_popup("Is the button wired?", "The knob's SW pin must go to GPIO 23. It shares that pin with the SD card, so it's "
+                                               "ignored while a card is in use.");
+#else
+  Popup p = make_popup("Is the button wired?", "The knob's SW pin must go to GPIO 35, with a 10k resistor from SW to 3.3V. "
+                                               "Without the resistor, trains can stop by themselves.");
+#endif
+  popup_button(p, "Cancel", TC_TEXT_PRIMARY, nullptr, nullptr);
+  popup_button(p, "Turn on", TC_ACCENT, [](lv_event_t* e) {
+      ((SettingsUI*)lv_event_get_user_data(e))->setKnobButton(true);
+  }, ui);
 }
 
 void SettingsUI::estop_delay_event_cb(lv_event_t * e) {

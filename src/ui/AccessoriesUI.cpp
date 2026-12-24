@@ -1,5 +1,7 @@
 #include "AccessoriesUI.h"
-#include "Screens.h"
+
+extern volatile bool csIsConnected;
+extern std::unique_ptr<AccessoriesUI> accUI;
 
 AccessoriesUI::AccessoriesUI(DCCEXProtocol& dccex, lv_obj_t* parent)
     : _dccex(dccex), _lastState(-1), _lastAddr(0), _pendingQueryAddr(0), _recentCount(0) {
@@ -8,34 +10,50 @@ AccessoriesUI::AccessoriesUI(DCCEXProtocol& dccex, lv_obj_t* parent)
 
     _container = lv_obj_create(parent);
     lv_obj_set_size(_container, LV_PCT(100), LV_PCT(100));
-    lv_obj_set_style_pad_all(_container, us(5), 0);
+    lv_obj_set_style_pad_all(_container, SCREEN_MARGIN, 0);
+    lv_obj_set_style_pad_row(_container, SCREEN_MARGIN, 0);
     lv_obj_set_style_border_width(_container, 0, 0);
-    lv_obj_set_style_bg_opa(_container, LV_OPA_COVER, 0);
     lv_obj_set_flex_flow(_container, LV_FLEX_FLOW_COLUMN);
     lv_obj_clear_flag(_container, LV_OBJ_FLAG_SCROLLABLE);
 
-    _content = lv_obj_create(_container);
-    lv_obj_set_width(_content, LV_PCT(100));
-    lv_obj_set_flex_grow(_content, 1);
-    lv_obj_set_style_pad_all(_content, us(6), 0);
-    lv_obj_set_style_border_width(_content, 0, 0);
-    lv_obj_set_flex_flow(_content, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(_content, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_row(_content, us(4), 0);
-    lv_obj_clear_flag(_content, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_t* head = make_btn_row(_container, SCREEN_HEAD);
+    lv_obj_set_flex_align(head, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_t* title = lv_label_create(head);
+    lv_label_set_text(title, "Turnouts");
+    lv_obj_set_flex_grow(title, 1);
+    lv_obj_t* by = make_ui_btn(head, "By address", &lv_font_montserrat_12);
+    lv_obj_set_size(by, SCREEN_ACTION_W + 26, LV_PCT(100));
+    lv_obj_add_event_cb(by, [](lv_event_t* e) { ((AccessoriesUI*)lv_event_get_user_data(e))->openAddress(); },
+                        LV_EVENT_CLICKED, this);
 
-    _buildContent();
+    _list = lv_obj_create(_container);
+    lv_obj_set_width(_list, LV_PCT(100));
+    lv_obj_set_flex_grow(_list, 1);
+    lv_obj_set_style_pad_all(_list, 0, 0);
+    lv_obj_set_style_pad_row(_list, SCREEN_GAP, 0);
+    lv_obj_set_style_border_width(_list, 0, 0);
+    lv_obj_set_flex_flow(_list, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_scroll_dir(_list, LV_DIR_VER);
+
+    fetchList();
 }
 
-void AccessoriesUI::_buildContent() {
-    lv_obj_clean(_content);
+void AccessoriesUI::openAddress() {
+    if (_address.root) return;
+    _address = make_screen("By address", [](lv_event_t* e) {
+        AccessoriesUI* ui = (AccessoriesUI*)lv_event_get_user_data(e);
+        ui->_pendingQueryAddr = 0;
+        close_screen(ui->_address.root);
+    }, this);
+    lv_obj_t* body = _address.body;
+    _lastState = -1;
 
     // --- Address ---
-    lv_obj_t* addr_lbl = lv_label_create(_content);
+    lv_obj_t* addr_lbl = lv_label_create(body);
     lv_label_set_text(addr_lbl, "Turnout address:");
     lv_obj_set_width(addr_lbl, LV_PCT(100));
 
-    _textarea = lv_textarea_create(_content);
+    _textarea = lv_textarea_create(body);
     lv_obj_set_width(_textarea, LV_PCT(100));
     lv_textarea_set_one_line(_textarea, true);
     lv_textarea_set_placeholder_text(_textarea, "1 - 2044");
@@ -44,11 +62,11 @@ void AccessoriesUI::_buildContent() {
     lv_obj_add_event_cb(_textarea, textarea_event_cb, LV_EVENT_CLICKED, this);
 
     // --- Recents ---
-    lv_obj_t* rec_lbl = lv_label_create(_content);
+    lv_obj_t* rec_lbl = lv_label_create(body);
     lv_label_set_text(rec_lbl, "Recent:");
     lv_obj_set_width(rec_lbl, LV_PCT(100));
 
-    _recents_cont = lv_obj_create(_content);
+    _recents_cont = lv_obj_create(body);
     lv_obj_set_width(_recents_cont, LV_PCT(100));
     lv_obj_set_height(_recents_cont, us(30));
     lv_obj_set_style_pad_all(_recents_cont, 0, 0);
@@ -60,7 +78,7 @@ void AccessoriesUI::_buildContent() {
     rebuildRecents();
 
     // --- Throw / Close ---
-    lv_obj_t* action_cont = lv_obj_create(_content);
+    lv_obj_t* action_cont = lv_obj_create(body);
     lv_obj_set_width(action_cont, LV_PCT(100));
     lv_obj_set_height(action_cont, us(38));
     lv_obj_set_style_pad_all(action_cont, 0, 0);
@@ -93,7 +111,7 @@ void AccessoriesUI::_buildContent() {
     updateButtonStyles();
 
     // --- Status ---
-    _status_lbl = lv_label_create(_content);
+    _status_lbl = lv_label_create(body);
     lv_label_set_text(_status_lbl, "--");
     lv_obj_set_style_text_font(_status_lbl, &lv_font_montserrat_12, 0);
     lv_obj_set_style_text_color(_status_lbl, tc(TC_TEXT_HINT), 0);
@@ -103,7 +121,9 @@ void AccessoriesUI::_buildContent() {
 }
 
 AccessoriesUI::~AccessoriesUI() {
+    if (_fetch) lv_timer_delete(_fetch);
     close_screen(_keypad);
+    close_screen(_address.root);
     if (_container) lv_obj_del(_container);
 }
 
@@ -183,25 +203,199 @@ void AccessoriesUI::updateButtonStyles() {
 
 void AccessoriesUI::queryStatus(uint16_t addr) {
     _pendingQueryAddr = addr;
-    _dccex.refreshTurnoutList();
+    fetchList();
 }
 
-void AccessoriesUI::receivedTurnoutList() {
-    if (_pendingQueryAddr == 0) return;
-    Turnout* t = _dccex.getTurnoutById(_pendingQueryAddr);
-    if (!t) {
-        if (_status_lbl) {
-            lv_label_set_text_fmt(_status_lbl, "ID %d not defined", _pendingQueryAddr);
-            lv_obj_set_style_text_color(_status_lbl, tc(TC_TEXT_HINT), 0);
-        }
+// ── The Command Station's turnouts ───────────────────────────────────────────
+
+// Name given to a turnout that the Command Station keeps hidden
+static const char* const HIDDEN = "\x01";
+
+static Turnout* firstUnnamed() {
+    for (Turnout* t = Turnout::getFirst(); t; t = t->getNext())
+        if (!t->getName()) return t;
+    return nullptr;
+}
+
+void AccessoriesUI::setConnected(bool) {
+    if (_fetch) lv_timer_delete(_fetch);
+    _fetch = nullptr;
+    _listReady = false; // turnouts may have moved while we were away
+    fetchList();
+}
+
+// Gets the list once per connection. After that the library keeps it up to date.
+void AccessoriesUI::fetchList() {
+    if (_fetch) return;
+    if (_listReady || !csIsConnected) { endFetch(_listReady); return; }
+    _dccex.refreshTurnoutList(); // only clears it: getLists() does the asking
+    _fetched = -1;
+    _waits = 0;
+    _loading = true;
+    showList();
+    _fetch = lv_timer_create([](lv_timer_t* t) { ((AccessoriesUI*)lv_timer_get_user_data(t))->fetchStep(); }, 50, this);
+}
+
+void AccessoriesUI::fetchStep() {
+    _dccex.getLists(false, true, false, false);
+    int named = 0;
+    Turnout* extra = nullptr; // first one whose ID is already in the list
+    for (Turnout* t = Turnout::getFirst(); t; t = t->getNext()) {
+        if (!extra && Turnout::getById(t->getId()) != t) extra = t;
+        if (t->getName()) named++;
+    }
+    if (!Turnout::getFirst()) {
+        if (_dccex.receivedTurnoutList()) endFetch(true); // there are none
+        else if (++_waits > 60) endFetch(false);          // 3 s with no reply
         return;
     }
-    bool thrown = t->getThrown();
-    _lastState = thrown ? 1 : 0;
-    _lastAddr  = _pendingQueryAddr;
-    updateButtonStyles();
-    updateStatus(thrown, _pendingQueryAddr);
+
+    // The reply for a hidden turnout is <jT id X>, which the library takes for a
+    // new list: it adds "id" and "X" as turnouts and stops asking for names.
+    bool carryOn = false;
+    if (extra) {
+        const int hidden = extra->getId();
+        while (extra) {
+            Turnout* next = extra->getNext();
+            delete extra; // also takes it out of the list
+            extra = next;
+        }
+        if (Turnout* t = Turnout::getById(hidden)) t->setName(HIDDEN);
+        carryOn = true;
+    } else if (named != _fetched) {
+        _fetched = named;
+        _waits = 0;
+    } else if (++_waits > 20) {
+        // A second without a reply: show it by number instead
+        if (Turnout* t = firstUnnamed()) t->setName("");
+        carryOn = true;
+    }
+
+    Turnout* next = firstUnnamed();
+    if (!next) { endFetch(true); return; }
+    if (carryOn) {
+        _waits = 0;
+        char cmd[16];
+        snprintf(cmd, sizeof(cmd), "J T %d", next->getId());
+        _dccex.sendCommand(cmd);
+    }
 }
+
+void AccessoriesUI::endFetch(bool ready) {
+    if (_fetch) lv_timer_delete(_fetch);
+    _fetch = nullptr;
+    _listReady = ready;
+    _loading = false;
+    showList();
+
+    if (_pendingQueryAddr == 0 || !_address.root) return;
+    Turnout* t = ready ? Turnout::getById(_pendingQueryAddr) : nullptr;
+    if (t) {
+        receivedTurnoutAction(_pendingQueryAddr, t->getThrown());
+    } else {
+        lv_label_set_text(_status_lbl, "State not known");
+        lv_obj_set_style_text_color(_status_lbl, tc(TC_TEXT_HINT), 0);
+    }
+}
+
+void AccessoriesUI::showList() {
+    _matrix = nullptr;
+    lv_obj_clean(_list); // before the texts it uses are replaced
+    _ids.clear();
+    _texts.clear();
+    _map.clear();
+    auto addReload = [this]() {
+        make_wide_btn(_list, "Reload list", [](lv_event_t* e) {
+            AccessoriesUI* ui = (AccessoriesUI*)lv_event_get_user_data(e);
+            // Later: reloading deletes this button
+            lv_async_call([](void* p) { if (accUI.get() == p) accUI->reload(); }, ui);
+        }, this);
+    };
+    if (!_listReady) {
+        make_note(_list, !csIsConnected ? "Not connected to the Command Station."
+                        : _loading ? "Getting the list..."
+                        : "The Command Station didn't send its list.");
+        if (csIsConnected && !_loading) addReload();
+        return;
+    }
+
+    const int width = (TFT_WIDTH - 2 * SCREEN_MARGIN - SCREEN_GAP) / 2;
+    for (Turnout* t = Turnout::getFirst(); t; t = t->getNext()) {
+        String name = t->getName() ? t->getName() : "";
+        if (name == HIDDEN) continue;
+        if (name.isEmpty()) name = "Turnout " + String(t->getId());
+        _ids.push_back(t->getId());
+        _texts.push_back(fit_text(name, ui_font_default(), width - 8) + (t->getThrown() ? "\nThrown" : "\nClosed"));
+    }
+    if (_ids.empty()) {
+        make_note(_list, "The Command Station has no turnouts set up. You can still work them by address.");
+        addReload();
+        return;
+    }
+
+    const int count = _ids.size(), rows = (count + 1) / 2;
+    for (int i = 0; i < rows * 2; i++) {
+        if (i && i % 2 == 0) _map.push_back("\n");
+        _map.push_back(i < count ? _texts[i].c_str() : " ");
+    }
+    _map.push_back("");
+
+    const lv_style_selector_t ON = (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_CHECKED;
+    const int height = SCREEN_ROW + 10;
+    _matrix = lv_buttonmatrix_create(_list);
+    lv_obj_set_size(_matrix, LV_PCT(100), rows * height + (rows - 1) * SCREEN_GAP);
+    lv_obj_set_style_bg_opa(_matrix, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(_matrix, 0, 0);
+    lv_obj_set_style_pad_all(_matrix, 0, 0);
+    lv_obj_set_style_pad_gap(_matrix, SCREEN_GAP, 0);
+    style_key_matrix(_matrix, TC_SURFACE_RAISED);
+    lv_obj_set_style_bg_color(_matrix, tc_tint(TC_WARN), ON);
+    lv_obj_set_style_border_color(_matrix, tc(TC_WARN), ON);
+    lv_obj_set_style_text_color(_matrix, tc(TC_WARN), ON);
+    lv_obj_set_style_text_align(_matrix, LV_TEXT_ALIGN_CENTER, LV_PART_ITEMS);
+    lv_obj_set_style_text_font(_matrix, ui_font_default(), LV_PART_ITEMS);
+    lv_buttonmatrix_set_map(_matrix, _map.data());
+    // On release, so that scrolling the list can't move a turnout
+    lv_buttonmatrix_set_button_ctrl_all(_matrix, (lv_buttonmatrix_ctrl_t)(LV_BUTTONMATRIX_CTRL_CLICK_TRIG | LV_BUTTONMATRIX_CTRL_NO_REPEAT));
+    if (count % 2) lv_buttonmatrix_set_button_ctrl(_matrix, count, LV_BUTTONMATRIX_CTRL_HIDDEN);
+    for (Turnout* t = Turnout::getFirst(); t; t = t->getNext()) showTurnout(t->getId(), t->getThrown());
+
+    lv_obj_add_event_cb(_matrix, [](lv_event_t* e) {
+        // Letting go at the end of a scroll also counts as a click here
+        if (lv_indev_get_scroll_obj(lv_indev_active())) return;
+        AccessoriesUI* ui = (AccessoriesUI*)lv_event_get_user_data(e);
+        const uint32_t i = lv_buttonmatrix_get_selected_button((lv_obj_t*)lv_event_get_current_target(e));
+        if (i >= ui->_ids.size()) return;
+        Turnout* t = Turnout::getById(ui->_ids[i]);
+        if (!t) return;
+        // The button changes when the Command Station confirms it
+        if (t->getThrown()) ui->_dccex.closeTurnout(t->getId());
+        else                ui->_dccex.throwTurnout(t->getId());
+    }, LV_EVENT_VALUE_CHANGED, this);
+    addReload();
+}
+
+void AccessoriesUI::reload() {
+    if (_fetch) return;
+    _listReady = false;
+    fetchList();
+}
+
+void AccessoriesUI::showTurnout(int id, bool thrown) {
+    if (!_matrix) return;
+    for (size_t i = 0; i < _ids.size(); i++) {
+        if (_ids[i] != id) continue;
+        // Same length, so the matrix's pointer to the text stays good
+        String& text = _texts[i];
+        const char* state = thrown ? "Thrown" : "Closed";
+        for (int c = 0; c < 6; c++) text.setCharAt(text.length() - 6 + c, state[c]);
+        if (thrown) lv_buttonmatrix_set_button_ctrl(_matrix, i, LV_BUTTONMATRIX_CTRL_CHECKED);
+        else        lv_buttonmatrix_clear_button_ctrl(_matrix, i, LV_BUTTONMATRIX_CTRL_CHECKED);
+        lv_obj_invalidate(_matrix);
+    }
+}
+
+// ── By address ───────────────────────────────────────────────────────────────
 
 void AccessoriesUI::textarea_event_cb(lv_event_t* e) {
     AccessoriesUI* ui = (AccessoriesUI*)lv_event_get_user_data(e);
@@ -234,10 +428,10 @@ void AccessoriesUI::chip_event_cb(lv_event_t* e) {
 }
 
 void AccessoriesUI::receivedTurnoutAction(int id, bool thrown) {
-    if (id != _pendingQueryAddr) return;
+    showTurnout(id, thrown);
+    if (id != _pendingQueryAddr || !_address.root) return;
     _lastState = thrown ? 1 : 0;
     _lastAddr  = (uint16_t)id;
     updateButtonStyles();
-    if (_status_lbl)
-        updateStatus(thrown, (uint16_t)id);
+    updateStatus(thrown, (uint16_t)id);
 }

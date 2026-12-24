@@ -51,7 +51,7 @@ It began as a fork of [EX-T3-WiFi](https://github.com/DCC-EX/EX-T3-WiFi) and run
     <sub>The 16 functions in the built-in Extended set. There are 140 icons to choose from.</sub>
   </p>
 - **Consists:** run 2 to 8 locos as one, each facing either way. Build them on the throttle or in the web editor.
-- **Turnouts:** throw and close by DCC address, with your last five addresses one tap away.
+- **Turnouts:** tap them by name from your Command Station's list, or throw and close by DCC address.
 - **Track power:** main and programming tracks, separately or together, and joining the two.
 - **Loco programming:** read a loco, change its address, speed and options by name, and write only what changed. Single CVs too.
 - **Web editor:** set up locos, functions, groups and consists from a phone or computer, and back everything up to one file.
@@ -162,6 +162,9 @@ Repeat steps 3 and 4 with the new version. Your locos and settings are stored se
 | **Tap STOP** | Emergency-stops the current loco or consist, as soon as you touch the button |
 | **Hold STOP** | Emergency-stops every train |
 
+If you've wired the optional knob's push button, turn on **Set › Knob button stops**: press it to stop the current loco, or hold it
+to stop every train. Check the [wiring](docs/HARDWARE.md#rotary-encoder) first.
+
 If the connection drops, the Loco tab is covered by **Connection lost** until the throttle reconnects.
 
 <p align="center">
@@ -195,13 +198,15 @@ one. The dial, direction buttons and STOP then control all of its locos together
 
 ### Turnouts and power
 
-- **Acc:** enter a turnout's address (1 to 2044), then **Throw** or **Close**. Its current state is shown if that number is
-  also a turnout ID in your Command Station.
+- **Acc:** lists the turnouts set up in your Command Station by name. Tap one to throw or close it; thrown ones are amber.
+  **Reload list** is at the bottom.
+- **Acc › By address:** enter a turnout's address (1 to 2044), then **Throw** or **Close**. Its current state is shown if that
+  number is also a turnout ID in your Command Station.
 - **Pwr:** switch the main and programming tracks. **Join tracks** connects the two so you can drive from the programming track;
   **unjoining cuts the power**.
 
 <p align="center">
-  <img src="docs/img/screen_turnouts.webp" width="210" alt="Acc tab: turnout 12 thrown, with recent addresses">
+  <img src="docs/img/screen_turnouts.webp" width="210" alt="Acc tab: turnouts listed by name, with thrown ones in amber">
   <img src="docs/img/screen_power.webp" width="210" alt="Pwr tab: main and programming tracks both on">
   <br>
   <sub>Turnouts and track power.</sub>
@@ -272,9 +277,6 @@ To move between internal memory and an SD card: download a backup, change **Set 
 | `dcc-ex-cyd.local` doesn't open | Use the numbered address shown on the throttle |
 | The throttle has no WiFi network to join | Turn on **Set › Access point**, then join the network and password shown in **WiFi setup** |
 | **Couldn't read the loco** | Check that it's the only loco on the programming track, with clean wheels and track |
-
-**Current limits**
-- The encoder's push button does nothing yet, so the **E-stop hold time** setting has no effect. Use STOP on the screen.
 
 ## For developers
 

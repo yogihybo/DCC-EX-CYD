@@ -18,12 +18,18 @@ An HW-040 encoder is optional: everything can be done by touch.
 |---|---|---|---|
 | CLK | GPIO 22 | GPIO 32 | |
 | DT | GPIO 27 | GPIO 25 | |
-| SW (push button) | GPIO 35 | GPIO 23 | Not used by the firmware yet, so you can leave it unconnected |
+| SW (push button) | GPIO 35 | GPIO 23 | Optional: stops trains. See below |
 | + | 3.3V | 3.3V | Not 5V: the ESP32's pins are 3.3V only |
 | GND | GND | GND | |
 
 - **CYD:** GPIO 22 and 27 are on connector CN1, and GPIO 35 is on P3.
 - **3.5":** GPIO 23 is also the SD card's data line. Leave SW unconnected if you use an SD card.
+
+**Push button:** off until you turn on **Set › Knob button stops**, because an unwired pin could stop trains by itself. A press then
+stops the current loco, and holding it stops every train. **Knob hold: stop all** sets how long to hold.
+
+- **CYD:** GPIO 35 has no pull-up of its own, so fit a **10k resistor from SW to 3.3V**. Many HW-040 boards leave this one out.
+- **3.5":** no resistor is needed. The button is ignored while an SD card is in use.
 
 If the knob works backwards, swap CLK and DT.
 

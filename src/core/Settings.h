@@ -38,7 +38,8 @@ class SettingsClass : public Events {
     uint8_t theme = Theme::DARK;
     uint8_t brightness = 255;
     bool    autoDim = true;          // dim the screen after input inactivity
-    uint8_t emergencyStopDelay = 5; // seconds of encoder button hold to trigger e-stop
+    uint8_t emergencyStopDelay = 5; // seconds of encoder button hold to stop every train
+    bool    knobButton = false;     // off unless wired: a loose pin could stop trains
 
     // Most-recently-selected loco addresses, most-recent first. Persisted so the
     // throttle can offer quick recall across power cycles.

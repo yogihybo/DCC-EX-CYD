@@ -233,16 +233,7 @@ static String fitName(const String& name, int maxW, bool twoLines) {
         lv_text_get_size(&size, s.c_str(), font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
         return (int)size.x;
     };
-    auto shorten = [&](String s) -> String {
-        if (width(s) <= maxW) return s;
-        while (s.length() > 1 && width(s + "..") > maxW) {
-            // Drop whole UTF-8 characters
-            while (s.length() > 1 && ((uint8_t)s[s.length() - 1] & 0xC0) == 0x80) s.remove(s.length() - 1);
-            s.remove(s.length() - 1);
-        }
-        s.trim();
-        return s + "..";
-    };
+    auto shorten = [&](const String& s) { return fit_text(s, font, maxW); };
 
     if (width(name) <= maxW) return name;
     int split = -1;

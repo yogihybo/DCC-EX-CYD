@@ -106,8 +106,6 @@ class LocoUI : public UIView {
     void requestState();
     void showSpeed();
     void showDirection();
-    void stopLoco();
-    void stopAll();
     void showToast(const char* text);
     void showOfflinePanel();
 
@@ -144,6 +142,8 @@ class LocoUI : public UIView {
     LocoUI(DCCEXProtocol& dccex, Locos& locos, lv_obj_t* parent);
     ~LocoUI() override;
 
+    void stopLoco();   // emergency-stops the current loco or consist
+    void stopAll();    // emergency-stops every train
     void selectLoco(uint16_t address);
 
     void nudgeSpeed(int delta);

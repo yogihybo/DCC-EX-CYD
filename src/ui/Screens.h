@@ -34,6 +34,8 @@ lv_obj_t* make_wide_btn(lv_obj_t* parent, const char* text, lv_event_cb_t cb, vo
 // Section heading and small note, as on the Settings tab
 lv_obj_t* make_heading(lv_obj_t* parent, const char* text);
 lv_obj_t* make_note(lv_obj_t* parent, const char* text);
+// Shortened with ".." if it's wider than maxW
+String fit_text(String text, const lv_font_t* font, int maxW);
 // Row for side-by-side buttons; give them flex_grow
 lv_obj_t* make_btn_row(lv_obj_t* parent, int height);
 // Shows a letter keyboard while a text field on the screen is being edited. The

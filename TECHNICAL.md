@@ -173,7 +173,7 @@ Two LittleFS partitions are used:
 
 | Period | Purpose |
 |--------|---------|
-| 20 ms | Poll rotary encoder delta → `locoUI->nudgeSpeed()` |
+| 20 ms | Poll rotary encoder delta → `locoUI->nudgeSpeed()`; `checkKnobButton()` → `stopLoco()` / `stopAll()` |
 | 50 ms | Process DNS requests (captive portal when AP mode active) |
 
 **`loop()` responsibilities:**
@@ -276,6 +276,8 @@ Key public methods: `nudgeSpeed(delta)` (encoder), `onLocoUpdate(Loco*)` and `on
 
 #### `AccessoriesUI.h / .cpp`
 Turnouts by DCC accessory address, 1–2044. Throw and Close call `activateLinearAccessory` / `deactivateLinearAccessory`. Confirming an address also asks the Command Station for a turnout with that ID, and `receivedTurnoutAction()` shows its state. The last 5 addresses are kept as chips.
+
+The tab itself lists the Command Station's turnouts by name, and **By address** opens as a screen. The list is fetched once per connection; after that broadcasts keep it current. `fetchStep()` also works around the protocol library misreading the reply for a hidden turnout (`<jT id X>`). All the turnouts are one button matrix, to save memory.
 
 #### `PowerUI.h / .cpp`
 Main and programming track power, and joining them. The state changes as soon as a button is pressed, because the Command Station doesn't always reply, and is corrected by `onPowerUpdate()` and `onIndividualPowerUpdate()`. Unjoining calls `powerOff()`.

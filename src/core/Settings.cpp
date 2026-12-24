@@ -5,7 +5,7 @@
 
 void SettingsClass::load() {
   File json = ConfigFS.open("/settings.json");
-  StaticJsonDocument<1024> doc;
+  StaticJsonDocument<1280> doc;
   DeserializationError error = deserializeJson(doc, json);
 
   json.close();
@@ -26,6 +26,7 @@ void SettingsClass::load() {
     brightness = doc["brightness"] | brightness;
     autoDim = doc["autoDim"] | autoDim;
     emergencyStopDelay = doc["emergencyStopDelay"] | emergencyStopDelay;
+    knobButton = doc["knobButton"] | knobButton;
     AP.load(doc["ap"]);
     CS.load(doc["cs"]);
     LocoUI.load(doc["locoui"]);
@@ -52,7 +53,7 @@ void SettingsClass::load() {
 }
 
 void SettingsClass::save() {
-  StaticJsonDocument<1024> doc;
+  StaticJsonDocument<1280> doc;
 
   doc["version"] = version;
   doc["rotation"] = rotation;
@@ -61,6 +62,7 @@ void SettingsClass::save() {
   doc["brightness"] = brightness;
   doc["autoDim"] = autoDim;
   doc["emergencyStopDelay"] = emergencyStopDelay;
+  doc["knobButton"] = knobButton;
   AP.save(doc["ap"] | doc.createNestedObject("ap"));
   CS.save(doc["cs"] | doc.createNestedObject("cs"));
   LocoUI.save(doc["locoui"] | doc.createNestedObject("locoui"));
