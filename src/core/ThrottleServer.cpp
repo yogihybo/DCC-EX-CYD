@@ -9,6 +9,7 @@
 #include <Version.h>
 #include "ui/LVGL_Layouts.h"
 #include "ui/SettingsUI.h"
+#include "ui/AboutUI.h"
 
 extern volatile bool csIsConnected;
 
@@ -284,6 +285,16 @@ void ThrottleServer::begin() {
     cs["version"] = version;
     cs["free_ram"] = ESP.getFreeHeap() / 1024;
     cs["ip"] = WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : WiFi.softAPIP().toString();
+
+    // Filled in by loop(), which holds the mutex while it does
+    JsonObject station = cs.createNestedObject("station");
+    if (xSemaphoreTake(lvgl_mutex, portMAX_DELAY) == pdTRUE) {
+      station["version"] = csInfo.version;
+      station["board"]   = csInfo.board;
+      station["shield"]  = csInfo.shield;
+      station["build"]   = csInfo.build;
+      xSemaphoreGive(lvgl_mutex);
+    }
 
     response->addHeader("Cache-Control", "no-store");
     response->setLength();

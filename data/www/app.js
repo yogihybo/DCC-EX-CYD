@@ -189,10 +189,16 @@ const lists = {
       <button class="primary" ${s.busy ? 'disabled' : ''}>${s.busy ? 'Saving…' : 'Save and reconnect'}</button></form>
       <div><h2>Backup</h2><div class="two"><button data-a="backup" ${restoring ? 'disabled' : ''}>Download</button><button data-a="restore" ${restoring ? 'disabled' : ''}>Restore</button></div>
         <p class="hint" style="margin-top:6px" id="progress">${restoring || 'Locos, function sets, groups and consists. Not your WiFi password.'}</p></div>
-      <div class="box">${[['Free memory', `${c.free_ram} KB`], ['Address', c.ip], ['Version', c.version]]
-        .map(([k, v]) => `<div class="row slim"><span class="grow">${k}</span>${esc(v)}</div>`).join('')}</div>`;
+      <div><h2>Throttle</h2>${facts([['Free memory', `${c.free_ram} KB`], ['Address', c.ip], ['Version', c.version]])}</div>
+      <div><h2>Command station details</h2><div id="station">${stationFacts()}</div></div>`;
   },
 };
+const facts = rows => `<div class="box">${rows.map(([k, v]) => `<div class="row slim"><span class="grow">${k}</span><span class="fact">${esc(v)}</span></div>`).join('')}</div>`;
+function stationFacts() {
+  const s = csConnected && data.cs?.station;
+  return facts([['Status', csConnected ? 'Connected' : 'Not connected'],
+    ...(s ? [['Version', s.version], ['Board', s.board], ['Motor shield', s.shield], ['Build', s.build]].map(([k, v]) => [k, v || 'Unknown']) : [])]);
+}
 const usedBy = ref => {
   const n = usersOf(ref).length;
   return n ? `Used by ${plural(n, 'loco')}` : 'Not used yet';
@@ -578,6 +584,7 @@ async function saveSettings() {
     await put('/cs', { ssid: d.ssid, password: d.password, server: d.server.trim(), port: +d.port });
     Object.assign(data.cs, { ssid: d.ssid, server: d.server.trim(), port: +d.port, has_password: data.cs.has_password || !!d.password });
     d.password = '';
+    csConnected = false; // until watch() sees it back
     toast('Saved. The throttle is reconnecting.');
   } catch (e) {
     toast(`Not saved. ${reason(e)}`);
@@ -837,7 +844,13 @@ $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSh
 let missed = 0;
 async function watch() {
   try {
+    const was = csConnected;
     csConnected = await request('GET', '/status') === '1';
+    // It may be a different one now. Only its details are redrawn, not the form.
+    if (csConnected !== was && data.cs) {
+      if (csConnected) data.cs.station = (await get('/cs')).station;
+      if ($('station')) $('station').innerHTML = stationFacts();
+    }
     reachable = editing = true;
     missed = 0;
     if (loadError) load();

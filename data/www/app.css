@@ -95,6 +95,7 @@ form { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 7px 12px; }
 .box > * + * { border-top: 1px solid var(--bd); }
 .row.slim { min-height: 46px; }
+.fact { max-width: 65%; text-align: right; overflow-wrap: anywhere; }
 button.row, .open-fn { background: none; border: 0; border-radius: 0; text-align: left; font-weight: 400; justify-content: flex-start; }
 .box > button.row + button.row { border-top: 1px solid var(--bd); }
 button.row:focus-visible, .open-fn:focus-visible { outline-offset: -3px; }
