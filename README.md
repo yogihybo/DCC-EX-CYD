@@ -12,11 +12,11 @@ It began as a fork of [EX-T3-WiFi](https://github.com/DCC-EX/EX-T3-WiFi) and run
 </p>
 
 <p align="center">
-  <img src="docs/img/screen_loco.webp" width="230" alt="Loco tab: loco 60 at speed 64, with a speed dial, function buttons down each side, direction buttons and a red STOP button">
+  <img src="docs/img/demo.webp" width="230" alt="Animation: choosing loco 60 by name, dragging the dial up to speed, switching on two functions, tapping STOP, then driving in reverse">
   <img src="docs/img/screen_functions.webp" width="230" alt="All functions screen: 16 named buttons with icons, three of them switched on">
   <img src="docs/img/screen_light.webp" width="230" alt="Loco tab in the light theme, with loco 4472 in reverse at speed 18">
   <br>
-  <sub>Driving a loco, all of its functions, and the light theme, on the 3.5" board.<br>Throttle pictures on this page are drawn by its own screen code running on a computer, with example locos.</sub>
+  <sub>Choosing and driving a loco (animated), all of its functions, and the light theme, on the 3.5" board.<br>Throttle pictures on this page are drawn by its own screen code running on a computer, with example locos.</sub>
 </p>
 
 > [!WARNING]
