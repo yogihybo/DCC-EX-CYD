@@ -143,14 +143,14 @@ static void create_header_bar() {
         return lbl;
     };
 
-    loco_label = make_label("", &lv_font_montserrat_12, TC_TEXT_SECONDARY);
+    loco_label = make_label("", &overpass_13, TC_TEXT_SECONDARY);
     lv_obj_set_flex_grow(loco_label, 1);
     lv_label_set_long_mode(loco_label, LV_LABEL_LONG_CLIP);
     render_header_loco();
 
     cs_wave       = lv_obj_get_child(make_dcc_waveform(header_bar), 0);
     wifi_label    = make_label(LV_SYMBOL_WIFI, &icons_ui_16, TC_ICON_INACTIVE);
-    voltage_label = make_label("--", &lv_font_montserrat_12, TC_TEXT_SECONDARY);
+    voltage_label = make_label("--", &overpass_13, TC_TEXT_SECONDARY);
     power_label   = make_label(LV_SYMBOL_BATTERY_FULL, &icons_ui_16, TC_TEXT_PRIMARY);
 }
 

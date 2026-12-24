@@ -12,7 +12,7 @@ AboutUI::AboutUI(lv_event_cb_t onBack, void* user) {
   _root = screen.root;
   lv_obj_t* content = screen.body;
   lv_obj_set_style_pad_row(content, us(2), 0);
-  lv_obj_set_style_text_font(content, &lv_font_montserrat_12, 0);
+  lv_obj_set_style_text_font(content, &overpass_13, 0);
 
   auto add_heading = [&](const char* text) { make_heading(content, text); };
 

@@ -76,8 +76,7 @@ static const uint32_t LIGHT[TC_COUNT] = {
 };
 
 const lv_font_t* ui_font_default() {
-    // Body font per board. Flash is near full, so reuse already-enabled sizes
-    // (montserrat 14/16) rather than adding new ones. 3.5" gets the larger face.
+    // Menu symbols, then Overpass 15 or 17 for the text
 #if defined(TFT_HEIGHT) && TFT_HEIGHT >= 480
     return &icons_ui_16;
 #else

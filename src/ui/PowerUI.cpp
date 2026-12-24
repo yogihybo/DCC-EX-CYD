@@ -76,7 +76,7 @@ PowerUI::PowerUI(DCCEXProtocol& dccex, lv_obj_t* parent) : _dccex(dccex) {
 
     _lbl_main_status = lv_label_create(main_hdr);
     _dot_main = make_dot(main_hdr);
-    lv_obj_set_style_text_font(_lbl_main_status, &lv_font_montserrat_12, 0);
+    lv_obj_set_style_text_font(_lbl_main_status, &overpass_13, 0);
 
     lv_obj_t* main_btns = make_row(main_card, us(32));
     _btn_main_on  = make_action_btn(main_btns, "ON",  1, btn_event_cb, this);
@@ -95,7 +95,7 @@ PowerUI::PowerUI(DCCEXProtocol& dccex, lv_obj_t* parent) : _dccex(dccex) {
 
     _lbl_prog_status = lv_label_create(prog_hdr);
     _dot_prog = make_dot(prog_hdr);
-    lv_obj_set_style_text_font(_lbl_prog_status, &lv_font_montserrat_12, 0);
+    lv_obj_set_style_text_font(_lbl_prog_status, &overpass_13, 0);
 
     lv_obj_t* prog_btns = make_row(prog_card, us(32));
     _btn_prog_on  = make_action_btn(prog_btns, "ON",  3, btn_event_cb, this);

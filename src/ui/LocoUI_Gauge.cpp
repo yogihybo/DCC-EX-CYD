@@ -58,7 +58,7 @@ void LocoUI::buildGauge() {
     lv_obj_set_style_length(_speedScale, BIG ? 9 : 7, LV_PART_INDICATOR);
     lv_obj_set_style_line_width(_speedScale, 2, LV_PART_INDICATOR);
     lv_obj_set_style_line_color(_speedScale, tc(TC_GAUGE_TICK_MAJOR), LV_PART_INDICATOR);
-    lv_obj_set_style_text_font(_speedScale, &lv_font_montserrat_12, LV_PART_INDICATOR);
+    lv_obj_set_style_text_font(_speedScale, &overpass_13, LV_PART_INDICATOR);
     lv_obj_set_style_text_color(_speedScale, tc(TC_GAUGE_LABEL), LV_PART_INDICATOR);
     lv_obj_set_style_pad_radial(_speedScale, -4, LV_PART_INDICATOR);
     lv_obj_set_style_length(_speedScale, 5, LV_PART_ITEMS);
@@ -76,8 +76,8 @@ void LocoUI::buildGauge() {
         lv_label_set_text(lbl, "");
         return lbl;
     };
-    _speedLabel = addLabel(&lv_font_montserrat_28, cy + (BIG ? 28 : 15));
-    _stateLabel = addLabel(&lv_font_montserrat_12, cy + (BIG ? 59 : 45));
+    _speedLabel = addLabel(&overpass_29, cy + (BIG ? 28 : 15));
+    _stateLabel = addLabel(&overpass_13, cy + (BIG ? 59 : 45));
 }
 
 void LocoUI::gauge_draw_cb(lv_event_t* e) {

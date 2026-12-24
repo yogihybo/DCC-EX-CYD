@@ -66,8 +66,8 @@ lv_obj_t* make_splash(lv_obj_t* parent) {
     };
     char version[24];
     snprintf(version, sizeof(version), "Version %d.%d.%d", T3_VERSION_MAJOR, T3_VERSION_MINOR, T3_VERSION_PATCH);
-    text("DCC-EX-CYD", &lv_font_montserrat_28, TC_TEXT_PRIMARY, LV_ALIGN_TOP_MID, TEXT_Y);
-    text("Pocket-sized control", &lv_font_montserrat_16, TC_ACCENT, LV_ALIGN_TOP_MID, TEXT_Y + 40);
-    text(version, &lv_font_montserrat_12, TC_TEXT_MUTED, LV_ALIGN_BOTTOM_MID, -14);
+    text("DCC-EX-CYD", &overpass_29, TC_TEXT_PRIMARY, LV_ALIGN_TOP_MID, TEXT_Y);
+    text("Pocket-sized control", &overpass_17, TC_ACCENT, LV_ALIGN_TOP_MID, TEXT_Y + 40);
+    text(version, &overpass_13, TC_TEXT_MUTED, LV_ALIGN_BOTTOM_MID, -14);
     return root;
 }

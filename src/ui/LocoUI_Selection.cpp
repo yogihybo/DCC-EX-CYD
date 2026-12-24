@@ -51,7 +51,7 @@ void LocoUI::openSelect() {
         for (uint8_t i = 0; i < Settings.recentLocoCount; i++) {
             char text[8];
             snprintf(text, sizeof(text), "%u", Settings.recentLocos[i]);
-            lv_obj_t* chip = make_ui_btn(row, text, &lv_font_montserrat_12);
+            lv_obj_t* chip = make_ui_btn(row, text, &overpass_13);
             lv_obj_set_size(chip, LV_SIZE_CONTENT, us(28));
             lv_obj_set_style_pad_hor(chip, us(9), 0);
             lv_obj_set_user_data(chip, (void*)(uintptr_t)Settings.recentLocos[i]);

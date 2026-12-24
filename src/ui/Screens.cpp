@@ -49,7 +49,7 @@ Screen make_screen(const char* title, lv_event_cb_t onBack, void* user) {
 }
 
 lv_obj_t* screen_action(const Screen& s, const char* text, lv_event_cb_t cb, void* user) {
-    lv_obj_t* btn = make_ui_btn(s.root, text, &lv_font_montserrat_12);
+    lv_obj_t* btn = make_ui_btn(s.root, text, &overpass_13);
     lv_obj_set_size(btn, SCREEN_ACTION_W, SCREEN_HEAD);
     lv_obj_align(btn, LV_ALIGN_TOP_RIGHT, -SCREEN_MARGIN, SCREEN_MARGIN);
     if (cb) lv_obj_add_event_cb(btn, cb, LV_EVENT_CLICKED, user);
@@ -104,7 +104,7 @@ lv_obj_t* make_note(lv_obj_t* parent, const char* text) {
     lv_obj_t* lbl = lv_label_create(parent);
     lv_label_set_text(lbl, text);
     lv_obj_set_width(lbl, LV_PCT(100));
-    lv_obj_set_style_text_font(lbl, &lv_font_montserrat_12, 0);
+    lv_obj_set_style_text_font(lbl, &overpass_13, 0);
     lv_obj_set_style_text_color(lbl, tc(TC_TEXT_SECONDARY), 0);
     return lbl;
 }
@@ -307,7 +307,7 @@ lv_obj_t* open_keypad(const char* title, const char* what, uint32_t min, uint32_
     lv_obj_set_style_border_width(field, 1, 0);
     lv_obj_set_style_border_color(field, tc(TC_BORDER_STRONG), 0);
     k->value = lv_label_create(field);
-    lv_obj_set_style_text_font(k->value, &lv_font_montserrat_28, 0);
+    lv_obj_set_style_text_font(k->value, &overpass_29, 0);
     lv_obj_center(k->value);
 
     static const char* MAP[] = { "1", "2", "3", "\n", "4", "5", "6", "\n", "7", "8", "9", "\n",

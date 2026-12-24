@@ -242,7 +242,7 @@ void LocoUI::showToast(const char* text) {
     lv_obj_t* parent = _gridScreen ? _gridScreen : _container;
     _toast = lv_label_create(parent);
     lv_label_set_text(_toast, text);
-    lv_obj_set_style_text_font(_toast, &lv_font_montserrat_12, 0);
+    lv_obj_set_style_text_font(_toast, &overpass_13, 0);
     lv_obj_set_style_text_color(_toast, tc(TC_BG), 0);
     lv_obj_set_style_bg_color(_toast, tc(TC_TEXT_PRIMARY), 0);
     lv_obj_set_style_bg_opa(_toast, LV_OPA_COVER, 0);
@@ -289,11 +289,11 @@ void LocoUI::showOfflinePanel() {
     if (everConnected) {
         addLine(LV_SYMBOL_WARNING "  Connection lost", ui_font_default(), TC_DANGER_TEXT);
         addLine("Your train may still be moving. This throttle can't stop it.",
-                &lv_font_montserrat_12, TC_TEXT_PRIMARY);
-        addLine("Reconnecting...", &lv_font_montserrat_12, TC_TEXT_SECONDARY);
+                &overpass_13, TC_TEXT_PRIMARY);
+        addLine("Reconnecting...", &overpass_13, TC_TEXT_SECONDARY);
     } else {
         addLine("Not connected", ui_font_default(), TC_DANGER_TEXT);
-        addLine("Waiting for the command station...", &lv_font_montserrat_12, TC_TEXT_PRIMARY);
+        addLine("Waiting for the command station...", &overpass_13, TC_TEXT_PRIMARY);
     }
 }
 
@@ -333,11 +333,11 @@ void LocoUI::buildControlScreen() {
         lv_obj_set_style_border_color(addrBtn, tc(TC_ACCENT), 0);
     } else {
         lv_obj_t* nameLabel = lv_label_create(addrBtn);
-        lv_obj_set_style_text_font(nameLabel, &lv_font_montserrat_12, 0);
+        lv_obj_set_style_text_font(nameLabel, &overpass_13, 0);
         lv_obj_set_style_text_color(nameLabel, tc(TC_TEXT_SECONDARY), 0);
         lv_obj_set_style_text_align(nameLabel, LV_TEXT_ALIGN_CENTER, 0);
         lv_label_set_long_mode(nameLabel, LV_LABEL_LONG_DOT);
-        lv_obj_set_size(nameLabel, midW - 12, lv_font_get_line_height(&lv_font_montserrat_12));
+        lv_obj_set_size(nameLabel, midW - 12, lv_font_get_line_height(&overpass_13));
         lv_label_set_text(nameLabel, _locoName.c_str());
         lv_obj_align(nameLabel, LV_ALIGN_TOP_MID, 0, LAYOUT.addrH >= 56 ? 7 : 2);
 
@@ -356,11 +356,11 @@ void LocoUI::buildControlScreen() {
             lv_label_set_recolor(addrLabel, true);
             lv_label_set_long_mode(addrLabel, LV_LABEL_LONG_SCROLL_CIRCULAR);
             lv_obj_set_width(addrLabel, midW - 12);
-            lv_obj_set_style_text_font(addrLabel, &lv_font_montserrat_16, 0);
+            lv_obj_set_style_text_font(addrLabel, &overpass_17, 0);
             lv_label_set_text(addrLabel, text.c_str());
             lv_obj_align(addrLabel, LV_ALIGN_BOTTOM_MID, 0, -7);
         } else {
-            lv_obj_set_style_text_font(addrLabel, &lv_font_montserrat_28, 0);
+            lv_obj_set_style_text_font(addrLabel, &overpass_29, 0);
             lv_label_set_text_fmt(addrLabel, "%d", _loco.address);
             lv_obj_align(addrLabel, LV_ALIGN_BOTTOM_MID, 0, LAYOUT.addrH >= 56 ? -3 : 0);
         }
@@ -389,7 +389,7 @@ void LocoUI::buildControlScreen() {
 
     // Counts functions that are on but have no button on this screen
     _fnBadge = lv_label_create(_container);
-    lv_obj_set_style_text_font(_fnBadge, &lv_font_montserrat_10, 0);
+    lv_obj_set_style_text_font(_fnBadge, &overpass_11, 0);
     lv_obj_set_style_text_color(_fnBadge, lv_color_white(), 0);
     lv_obj_set_style_text_align(_fnBadge, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_bg_color(_fnBadge, tc(TC_ACCENT_FILL), 0);
@@ -405,7 +405,7 @@ void LocoUI::buildControlScreen() {
     lv_obj_set_size(dirPanel, dirW, LAYOUT.barH);
     lv_obj_align(dirPanel, LV_ALIGN_BOTTOM_LEFT, midX, -LAYOUT.barPad);
     for (int i = 0; i < 2; i++) {
-        _dirBtn[i] = make_ui_btn(dirPanel, i ? "FWD" : "REV", &lv_font_montserrat_10);
+        _dirBtn[i] = make_ui_btn(dirPanel, i ? "FWD" : "REV", &overpass_11);
         lv_obj_set_size(_dirBtn[i], (dirW - 6) / 2, LAYOUT.barH - 6);
         lv_obj_align(_dirBtn[i], i ? LV_ALIGN_RIGHT_MID : LV_ALIGN_LEFT_MID, i ? -3 : 3, 0);
         lv_obj_set_style_radius(_dirBtn[i], 8, 0);
@@ -413,7 +413,7 @@ void LocoUI::buildControlScreen() {
         lv_obj_add_event_cb(_dirBtn[i], dir_btn_event_cb, LV_EVENT_CLICKED, this);
     }
 
-    _stopBtn = make_ui_btn(_container, "STOP", &lv_font_montserrat_12);
+    _stopBtn = make_ui_btn(_container, "STOP", &overpass_13);
     lv_obj_set_size(_stopBtn, LAYOUT.stopW, LAYOUT.barH);
     lv_obj_align(_stopBtn, LV_ALIGN_BOTTOM_RIGHT, -LAYOUT.margin, -LAYOUT.barPad);
     lv_obj_set_style_border_color(_stopBtn, tc(TC_DANGER), 0);

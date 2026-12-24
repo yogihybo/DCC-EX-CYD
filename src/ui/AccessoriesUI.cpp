@@ -22,7 +22,7 @@ AccessoriesUI::AccessoriesUI(DCCEXProtocol& dccex, lv_obj_t* parent)
     lv_obj_set_flex_align(head, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     static const char* const VIEWS[] = { "Turnouts", "Routes" };
     for (int i = 0; i < 2; i++) {
-        _viewBtn[i] = make_ui_btn(head, VIEWS[i], &lv_font_montserrat_12);
+        _viewBtn[i] = make_ui_btn(head, VIEWS[i], &overpass_13);
         lv_obj_set_flex_grow(_viewBtn[i], 1);
         lv_obj_set_height(_viewBtn[i], LV_PCT(100));
         lv_obj_add_event_cb(_viewBtn[i], [](lv_event_t* e) {
@@ -30,7 +30,7 @@ AccessoriesUI::AccessoriesUI(DCCEXProtocol& dccex, lv_obj_t* parent)
             ui->setView(lv_event_get_current_target(e) == ui->_viewBtn[1]);
         }, LV_EVENT_CLICKED, this);
     }
-    lv_obj_t* by = make_ui_btn(head, "By address", &lv_font_montserrat_12);
+    lv_obj_t* by = make_ui_btn(head, "By address", &overpass_13);
     lv_obj_set_size(by, SCREEN_ACTION_W + 26, LV_PCT(100));
     lv_obj_add_event_cb(by, [](lv_event_t* e) { ((AccessoriesUI*)lv_event_get_user_data(e))->openAddress(); },
                         LV_EVENT_CLICKED, this);
@@ -143,7 +143,7 @@ void AccessoriesUI::openAddress() {
     // --- Status ---
     _status_lbl = lv_label_create(body);
     lv_label_set_text(_status_lbl, "--");
-    lv_obj_set_style_text_font(_status_lbl, &lv_font_montserrat_12, 0);
+    lv_obj_set_style_text_font(_status_lbl, &overpass_13, 0);
     lv_obj_set_style_text_color(_status_lbl, tc(TC_TEXT_HINT), 0);
     lv_obj_set_width(_status_lbl, LV_PCT(100));
     lv_obj_set_style_text_align(_status_lbl, LV_TEXT_ALIGN_CENTER, 0);
@@ -195,7 +195,7 @@ void AccessoriesUI::rebuildRecents() {
     if (_recentCount == 0) {
         lv_obj_t* lbl = lv_label_create(_recents_cont);
         lv_label_set_text(lbl, "No recent addresses");
-        lv_obj_set_style_text_font(lbl, &lv_font_montserrat_12, 0);
+        lv_obj_set_style_text_font(lbl, &overpass_13, 0);
         lv_obj_set_style_text_color(lbl, tc(TC_TEXT_MUTED), 0);
         return;
     }
@@ -209,7 +209,7 @@ void AccessoriesUI::rebuildRecents() {
         lv_obj_set_style_bg_color(chip, tc(TC_BORDER_STRONG), LV_STATE_PRESSED);
         lv_obj_t* lbl = lv_label_create(chip);
         lv_label_set_text_fmt(lbl, "%d", _recents[i]);
-        lv_obj_set_style_text_font(lbl, &lv_font_montserrat_12, 0);
+        lv_obj_set_style_text_font(lbl, &overpass_13, 0);
         lv_obj_center(lbl);
         lv_obj_set_user_data(chip, (void*)(uintptr_t)_recents[i]);
         lv_obj_add_event_cb(chip, chip_event_cb, LV_EVENT_CLICKED, this);

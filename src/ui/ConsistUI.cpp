@@ -131,7 +131,7 @@ void ConsistUI::_rebuildMemberRows(lv_obj_t* list) {
         lv_obj_set_flex_grow(lbl, 1);
         if (i == 0) lv_obj_set_style_text_color(lbl, tc(TC_ACCENT), 0);
 
-        lv_obj_t* dir_btn = make_ui_btn(row, m.reversed ? "REV" : "FWD", &lv_font_montserrat_10);
+        lv_obj_t* dir_btn = make_ui_btn(row, m.reversed ? "REV" : "FWD", &overpass_11);
         lv_obj_set_size(dir_btn, us(38), SCREEN_ROW - 4);
         set_btn_tone(dir_btn, m.reversed ? TC_WARN : TC_ACCENT);
         lv_obj_set_user_data(dir_btn, (void*)(intptr_t)i);

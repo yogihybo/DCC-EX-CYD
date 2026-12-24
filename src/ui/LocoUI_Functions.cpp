@@ -122,7 +122,7 @@ void LocoUI::buildFunctionButtons() {
         if (_fns[i].idleIcon) {
             lv_obj_set_style_text_font(lbl, &icons_18, 0);
         } else {
-            lv_obj_set_style_text_font(lbl, &lv_font_montserrat_10, 0);
+            lv_obj_set_style_text_font(lbl, &overpass_11, 0);
             lv_label_set_long_mode(lbl, LV_LABEL_LONG_CLIP);
             lv_obj_set_width(lbl, LAYOUT.btn - 4);
         }
@@ -226,7 +226,7 @@ void LocoUI::showFunctionBadge() {
 // Fits a function name to its button: one line, else two split at a space, else
 // shortened. Measured rather than counted, since letters vary a lot in width.
 static String fitName(const String& name, int maxW, bool twoLines) {
-    const lv_font_t* font = &lv_font_montserrat_10;
+    const lv_font_t* font = &overpass_11;
     auto width = [font](const String& s) {
         lv_point_t size;
         lv_text_get_size(&size, s.c_str(), font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
@@ -282,7 +282,7 @@ void LocoUI::openFunctionGrid() {
     // Icon font first, falling back to small text for the names
     static lv_font_t gridFont;
     gridFont = icons_18;
-    gridFont.fallback = &lv_font_montserrat_10;
+    gridFont.fallback = &overpass_11;
 
     const int count = _fns.size();
     const int rows  = (count + COLS - 1) / COLS;
@@ -323,7 +323,7 @@ void LocoUI::openFunctionGrid() {
     lv_obj_set_style_pad_column(_grid, colGap, 0);
 
     const lv_style_selector_t ITEM         = LV_PART_ITEMS;
-    lv_obj_set_style_text_font(_grid, icons ? &gridFont : &lv_font_montserrat_10, ITEM);
+    lv_obj_set_style_text_font(_grid, icons ? &gridFont : &overpass_11, ITEM);
     lv_obj_set_style_text_align(_grid, LV_TEXT_ALIGN_CENTER, ITEM);
     lv_obj_set_style_text_line_space(_grid, icons ? -6 : 0, ITEM);
     style_key_matrix(_grid, TC_SURFACE);

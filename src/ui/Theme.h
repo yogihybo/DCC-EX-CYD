@@ -78,10 +78,17 @@ static inline int usw(int px) { return px * TFT_WIDTH  / UI_REF_WIDTH; }
 const lv_font_t* ui_font_default();
 
 // Our own icons (tools/build_icons.py). The ui ones hold the LV_SYMBOL_ icons and
-// fall back to Montserrat of the same size for text.
+// fall back to Overpass for text, which is 1 px larger than its icons.
 LV_FONT_DECLARE(icons_18);
 LV_FONT_DECLARE(icons_ui_14);
 LV_FONT_DECLARE(icons_ui_16);
+
+// Text (tools/build_fonts.py)
+LV_FONT_DECLARE(overpass_11);
+LV_FONT_DECLARE(overpass_13);
+LV_FONT_DECLARE(overpass_15);
+LV_FONT_DECLARE(overpass_17);
+LV_FONT_DECLARE(overpass_29);
 
 // Returns the lv_color_t for the given token under the current theme.
 lv_color_t tc(ThemeColor color);
