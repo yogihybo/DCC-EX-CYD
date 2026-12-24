@@ -89,7 +89,7 @@ ProgramUI::ProgramUI(DCCEXProtocol& dccex, lv_obj_t* parent)
 
     // --- Address section ---
     add_section("Address");
-    lv_obj_t* addr_row = make_row(32);
+    lv_obj_t* addr_row = make_row(us(32));
     make_btn(addr_row, "Read", 0);
     make_btn(addr_row, "Write", 1);
 
@@ -102,7 +102,7 @@ ProgramUI::ProgramUI(DCCEXProtocol& dccex, lv_obj_t* parent)
         {"Addr", 1}, {"Accel", 3}, {"Decel", 4}, {"V-Max", 5}, {"Steps", 29}
     };
 
-    lv_obj_t* chips_row = make_row(26);
+    lv_obj_t* chips_row = make_row(us(26));
     for (const auto& p : presets) {
         lv_obj_t* chip = lv_btn_create(chips_row);
         lv_obj_set_flex_grow(chip, 1);
@@ -120,18 +120,18 @@ ProgramUI::ProgramUI(DCCEXProtocol& dccex, lv_obj_t* parent)
         lv_obj_add_event_cb(chip, preset_cv_event_cb, LV_EVENT_CLICKED, this);
     }
 
-    lv_obj_t* byte_row = make_row(32);
+    lv_obj_t* byte_row = make_row(us(32));
     make_btn(byte_row, "Read Byte", 2);
     make_btn(byte_row, "Write Byte", 3);
 
-    lv_obj_t* bit_row = make_row(32);
+    lv_obj_t* bit_row = make_row(us(32));
     make_btn(bit_row, "Read Bit", 4);
     make_btn(bit_row, "Write Bit", 5);
 
     // --- Advanced section (ACK) ---
     add_section("Advanced");
 
-    lv_obj_t* ack_row = make_row(28);
+    lv_obj_t* ack_row = make_row(us(28));
     for (int i = 0; i < 3; i++) {
         const char* labels[] = { "ACK Limit", "ACK Min", "ACK Max" };
         lv_obj_t* btn = lv_btn_create(ack_row);

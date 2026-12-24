@@ -78,7 +78,7 @@ PowerUI::PowerUI(DCCEXProtocol& dccex, lv_obj_t* parent) : _dccex(dccex) {
     _dot_main = make_dot(main_hdr);
     lv_obj_set_style_text_font(_lbl_main_status, &lv_font_montserrat_12, 0);
 
-    lv_obj_t* main_btns = make_row(main_card, 32);
+    lv_obj_t* main_btns = make_row(main_card, us(32));
     _btn_main_on  = make_action_btn(main_btns, "ON",  1, btn_event_cb, this);
     _btn_main_off = make_action_btn(main_btns, "OFF", 2, btn_event_cb, this);
 
@@ -97,12 +97,12 @@ PowerUI::PowerUI(DCCEXProtocol& dccex, lv_obj_t* parent) : _dccex(dccex) {
     _dot_prog = make_dot(prog_hdr);
     lv_obj_set_style_text_font(_lbl_prog_status, &lv_font_montserrat_12, 0);
 
-    lv_obj_t* prog_btns = make_row(prog_card, 32);
+    lv_obj_t* prog_btns = make_row(prog_card, us(32));
     _btn_prog_on  = make_action_btn(prog_btns, "ON",  3, btn_event_cb, this);
     _btn_prog_off = make_action_btn(prog_btns, "OFF", 4, btn_event_cb, this);
 
     // --- All tracks row ---
-    lv_obj_t* all_row = make_row(_container, 32);
+    lv_obj_t* all_row = make_row(_container, us(32));
     lv_obj_set_style_pad_column(all_row, us(5), 0);
     lv_obj_set_style_pad_hor(all_row, us(6), 0);
     _btn_all_on  = make_action_btn(all_row, "All ON",  5, btn_event_cb, this);
