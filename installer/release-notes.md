@@ -11,7 +11,11 @@
 
 After installing, test **STOP** with a slow loco before anything else.
 
-## What's new
+## Changed since 0.2.0-alpha.1
+
+- With the optional knob: turning it no longer switches tabs behind an open menu, form or popup, so closing one takes you back to where you were. The speed still changes as you turn.
+
+## What's new in 0.2.0
 
 - New Loco tab with a speed dial and function buttons that light up when they're on
 - STOP: tap for this loco, hold for every train
