@@ -82,7 +82,7 @@ The display is RGB565, so every colour is rounded (red and blue to steps of 8, g
 | `TC_GAUGE_TICK_MAJOR` | `#a3adb8` | `#4b5765` | major tick lines |
 | `TC_GAUGE_TICK_MINOR` | `#84919e` | `#7c8896` | minor tick lines |
 | `TC_GAUGE_LABEL` | `#a3adb8` | `#4b5765` | tick label text |
-| `TC_GAUGE_NEEDLE` | `#d6a663` | `#b57529` | needle line |
+| `TC_GAUGE_NEEDLE` | `#ff9a21` | `#de6500` | needle line |
 | `TC_GAUGE_HUB` | `#29313a` | `#ffffff` | centre masking circle |
 | `TC_BG` | `#101419` | `#eef1f5` | screen background |
 | `TC_ACCENT_FILL` | `#4a75a5` | `#4a75a5` | count badge, slider, switch when on |
