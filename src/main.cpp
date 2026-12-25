@@ -24,6 +24,7 @@
 #include "AboutUI.h"
 #include "utils/TeeStream.h"
 #include "utils/KnobButton.h"
+#include "utils/TouchHold.h"
 #include "Splash.h"
 #include "ProgramUI.h"
 #include <memory>
@@ -39,7 +40,11 @@
 XPT2046_Bitbang touchscreen(TOUCH_MOSI, TOUCH_MISO, TOUCH_CLK, TOUCH_CS, TOUCH_IRQ);
 #endif
 
+static TouchHold touchHold;
+
 static void touch_read(lv_indev_t * indev, lv_indev_data_t * data) {
+  bool touched = false;
+  int x = 0, y = 0;
 #ifdef ST7796_DRIVER
   // Lower pressure gate + multi-sample averaging to match the CYD's feel.
   // (The CYD detects via the XPT2046 IRQ line and median-filters 3 samples;
@@ -52,25 +57,21 @@ static void touch_read(lv_indev_t * indev, lv_indev_data_t * data) {
       if (LVGL_CYD::tft->getTouchRaw(&tx, &ty)) { sx += tx; sy += ty; n++; }
     }
     if (n > 0) {
-      int x = map(sx / n, Settings.TouchCal.xMin, Settings.TouchCal.xMax, 0, TFT_WIDTH  - 1);
-      int y = map(sy / n, Settings.TouchCal.yMin, Settings.TouchCal.yMax, TFT_HEIGHT - 1, 0);
-      data->point.x = constrain(x, 0, TFT_WIDTH  - 1);
-      data->point.y = constrain(y, 0, TFT_HEIGHT - 1);
-      data->state = LV_INDEV_STATE_PRESSED;
-    } else {
-      data->state = LV_INDEV_STATE_RELEASED;
+      x = map(sx / n, Settings.TouchCal.xMin, Settings.TouchCal.xMax, 0, TFT_WIDTH  - 1);
+      y = map(sy / n, Settings.TouchCal.yMin, Settings.TouchCal.yMax, TFT_HEIGHT - 1, 0);
+      x = constrain(x, 0, TFT_WIDTH  - 1);
+      y = constrain(y, 0, TFT_HEIGHT - 1);
+      touched = true;
     }
-  } else {
-    data->state = LV_INDEV_STATE_RELEASED;
   }
 #else
   if (touchscreen.isTouched()) {
     Point p = touchscreen.getTouch();
 
-    int x = map(p.x, Settings.TouchCal.xMin, Settings.TouchCal.xMax, TFT_WIDTH - 1, 0);
+    x = map(p.x, Settings.TouchCal.xMin, Settings.TouchCal.xMax, TFT_WIDTH - 1, 0);
     x = constrain(x, 0, TFT_WIDTH - 1);
 
-    int y = map(p.y, Settings.TouchCal.yMin, Settings.TouchCal.yMax, 0, TFT_HEIGHT - 1);
+    y = map(p.y, Settings.TouchCal.yMin, Settings.TouchCal.yMax, 0, TFT_HEIGHT - 1);
     y = constrain(y, 0, TFT_HEIGHT - 1);
 
     lv_disp_t * display = lv_disp_get_default();
@@ -81,13 +82,17 @@ static void touch_read(lv_indev_t * indev, lv_indev_data_t * data) {
       y = TFT_HEIGHT - y;
     }
 
+    touched = true;
+  }
+#endif
+
+  if (touchHold.update(touched, x, y)) {
     data->point.x = x;
     data->point.y = y;
     data->state = LV_INDEV_STATE_PRESSED;
   } else {
     data->state = LV_INDEV_STATE_RELEASED;
   }
-#endif
 }
 
 

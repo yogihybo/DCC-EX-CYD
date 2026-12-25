@@ -264,9 +264,11 @@ The Loco tab, split by job:
 | `LocoUI_Selection.cpp` | Choosing a loco by address, name, group, consist or recent |
 
 - **Positions** come from the `LAYOUT` constants in `LocoUI.h`, one set per board.
-- **STOP** acts on press and sends a DCC emergency stop (speed −1) straight away, bypassing the protocol library's queue. It also queues speed 0, so an older speed still waiting can't restart the train. A long press stops everything.
+- **STOP** acts on press and sends a DCC emergency stop (speed −1) straight away. Speed 0 follows, in place of any older speed not yet sent, so nothing can restart the train. A long press stops everything.
 - **Taking over a loco** only reads its state. Speed changes are ignored until its current speed is known.
 - **Local hold:** speed updates from the Command Station are ignored for a moment after a local change (`SPEED_LOCAL_HOLD_MS`), so the dial doesn't jump back.
+- **Sending speed:** `sendSpeed()` sends the dial's latest speed at most every 100 ms (`SEND_GAP_MS`). It doesn't use the library's `setThrottle()`, which can drop a quick change back to the last reported speed.
+- **Redrawing:** a speed step redraws only the needle, ring, number and, if it changed, the state. Invalidating the whole scale redraws most of the screen and makes dragging jerky.
 - **Link:** the throttle counts as connected once the command station answers, not when the socket opens. It sends a heartbeat every 5 s when idle, and reconnects after 15 s without a reply.
 - **Offline:** `setConnected(false)` covers the tab. After 15 s the panel gives the reason and a release button. A while-held function released while offline is sent on reconnect.
 - **Functions** draws every function with one button matrix, only while open, to save memory.
@@ -511,7 +513,7 @@ Encoder ISR → AiEsp32RotaryEncoder internal counter
        ├─ locoUI->nudgeSpeed(-delta * speedStep)
        │    ├─ _loco.speed += delta (clamped 0–126)
        │    ├─ Update speed arc widget
-       │    └─ dccexProtocol.setThrottle(address, speed, direction)
+       │    └─ sendSpeed() → <t address speed direction>, at most every 100 ms
        └─ lv_tabview_set_act(0) — switch to Loco tab if on another tab
 ```
 

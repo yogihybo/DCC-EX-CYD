@@ -110,15 +110,17 @@ static int open_screens = 0;
 static void render_header_loco() {
     if (!loco_label) return;
     bool onLocoTab = open_screens == 0 && (!main_tabview || lv_tabview_get_tab_act(main_tabview) == 0);
+    char text[32];
     if (header_loco.address == 0)
-        lv_label_set_text(loco_label, "No loco");
+        snprintf(text, sizeof(text), "No loco");
     else if (onLocoTab)
-        lv_label_set_text_fmt(loco_label, header_loco.count == 1 ? "%d loco" : "%d locos", header_loco.count);
+        snprintf(text, sizeof(text), header_loco.count == 1 ? "%d loco" : "%d locos", header_loco.count);
     else if (header_loco.speed == 0)
-        lv_label_set_text_fmt(loco_label, "%d  Stopped", header_loco.address);
+        snprintf(text, sizeof(text), "%d  Stopped", header_loco.address);
     else
-        lv_label_set_text_fmt(loco_label, "%d  %s %d", header_loco.address,
-                              header_loco.forward ? "Fwd" : "Rev", header_loco.speed);
+        snprintf(text, sizeof(text), "%d  %s %d", header_loco.address,
+                 header_loco.forward ? "Fwd" : "Rev", header_loco.speed);
+    if (strcmp(text, lv_label_get_text(loco_label)) != 0) lv_label_set_text(loco_label, text);
 }
 
 // Creates the header bar and all status widgets. Safe to call multiple times.

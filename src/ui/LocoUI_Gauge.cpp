@@ -64,6 +64,7 @@ void LocoUI::buildGauge() {
     lv_obj_set_style_length(_speedScale, 5, LV_PART_ITEMS);
     lv_obj_set_style_line_width(_speedScale, 1, LV_PART_ITEMS);
     lv_obj_set_style_line_color(_speedScale, tc(TC_GAUGE_TICK_MINOR), LV_PART_ITEMS);
+    _shownSpeed = _loco.speed;
     if (haveLoco) lv_obj_add_event_cb(_speedScale, gauge_draw_cb, LV_EVENT_DRAW_MAIN_END, this);
 
     // Speed and state, in the gap at the bottom of the dial
@@ -80,32 +81,56 @@ void LocoUI::buildGauge() {
     _stateLabel = addLabel(&overpass_13, cy + (BIG ? 59 : 45));
 }
 
+static constexpr int HUB_R = BIG ? 9 : 7;
+
+struct Needle { float cx, cy; lv_point_precise_t p[3]; }; // tip, then the two corners at the hub
+
+static Needle needle_at(lv_obj_t* scale, int speed) {
+    lv_area_t coords;
+    lv_obj_get_coords(scale, &coords);
+    Needle n;
+    n.cx = (coords.x1 + coords.x2) * 0.5f;
+    n.cy = (coords.y1 + coords.y2) * 0.5f;
+    const float len = lv_area_get_width(&coords) * 0.5f - 1.0f;
+    const float baseHalf = BIG ? 4.5f : 3.5f;
+    const float angle = (START_DEG + (float)speed * SWEEP_DEG / MAX_SPEED) * (float)M_PI / 180.0f;
+    const float dx = cosf(angle), dy = sinf(angle);
+    n.p[0].x = n.cx + dx * len;       n.p[0].y = n.cy + dy * len;
+    n.p[1].x = n.cx - dy * baseHalf;  n.p[1].y = n.cy + dx * baseHalf;
+    n.p[2].x = n.cx + dy * baseHalf;  n.p[2].y = n.cy - dx * baseHalf;
+    return n;
+}
+
+// Redraws only where the needle was and where it is now. Invalidating the scale
+// itself redraws most of the screen, because LVGL allows a wide margin round it.
+void LocoUI::moveNeedle() {
+    if (_shownSpeed == _loco.speed) return;
+    for (int speed : { _shownSpeed, (int)_loco.speed }) {
+        const Needle n = needle_at(_speedScale, speed);
+        const int cx = (int)n.cx, cy = (int)n.cy, tx = (int)n.p[0].x, ty = (int)n.p[0].y;
+        const int m = HUB_R + 2;
+        lv_area_t area = { LV_MIN(cx - m, tx - 2), LV_MIN(cy - m, ty - 2),
+                           LV_MAX(cx + m, tx + 2), LV_MAX(cy + m, ty + 2) };
+        lv_obj_invalidate_area(_speedScale, &area);
+    }
+    _shownSpeed = _loco.speed;
+}
+
 void LocoUI::gauge_draw_cb(lv_event_t* e) {
     LocoUI* ui = (LocoUI*)lv_event_get_user_data(e);
     lv_layer_t* layer = lv_event_get_layer(e);
-
-    lv_area_t coords;
-    lv_obj_get_coords((lv_obj_t*)lv_event_get_target(e), &coords);
-    const float cx = (coords.x1 + coords.x2) * 0.5f;
-    const float cy = (coords.y1 + coords.y2) * 0.5f;
-    const float len = lv_area_get_width(&coords) * 0.5f - 1.0f;
-    const float baseHalf = BIG ? 4.5f : 3.5f;
-
-    const float angle = (START_DEG + (float)ui->_loco.speed * SWEEP_DEG / MAX_SPEED) * (float)M_PI / 180.0f;
-    const float dx = cosf(angle), dy = sinf(angle);
+    const Needle n = needle_at((lv_obj_t*)lv_event_get_target(e), ui->_loco.speed);
 
     lv_draw_triangle_dsc_t tri;
     lv_draw_triangle_dsc_init(&tri);
-    tri.p[0].x = cx + dx * len;       tri.p[0].y = cy + dy * len;
-    tri.p[1].x = cx - dy * baseHalf;  tri.p[1].y = cy + dx * baseHalf;
-    tri.p[2].x = cx + dy * baseHalf;  tri.p[2].y = cy - dx * baseHalf;
+    for (int i = 0; i < 3; i++) tri.p[i] = n.p[i];
     tri.color = tc(TC_GAUGE_NEEDLE);
     tri.opa   = LV_OPA_COVER;
     lv_draw_triangle(layer, &tri);
 
     // Hub
-    const int r = BIG ? 9 : 7;
-    lv_area_t hub = { (int32_t)cx - r, (int32_t)cy - r, (int32_t)cx + r, (int32_t)cy + r };
+    const int32_t cx = (int32_t)n.cx, cy = (int32_t)n.cy;
+    lv_area_t hub = { cx - HUB_R, cy - HUB_R, cx + HUB_R, cy + HUB_R };
     lv_draw_rect_dsc_t dsc;
     lv_draw_rect_dsc_init(&dsc);
     dsc.radius       = LV_RADIUS_CIRCLE;

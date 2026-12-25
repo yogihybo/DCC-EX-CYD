@@ -60,9 +60,12 @@ class LocoUI : public UIView {
     bool _connected = false;
     bool _stopped   = false;           // STOP was pressed and speed is still 0
     uint32_t _lastLocalSpeedMs = 0;
+    bool     _speedUnsent = false;     // the dial has moved since the last throttle command
+    uint32_t _lastSentMs = 0;
     uint32_t _awaitStateSince = 0;     // non-zero while waiting for the loco's real speed
     static constexpr uint32_t SPEED_LOCAL_HOLD_MS = 400;
     static constexpr uint32_t STATE_TIMEOUT_MS = 1000;
+    static constexpr uint32_t SEND_GAP_MS = 100; // shortest time between speed changes sent
 
     lv_obj_t* _container = nullptr;
     ConsistUI* _consistUI = nullptr;   // the consist screens, if open
@@ -74,10 +77,13 @@ class LocoUI : public UIView {
     lv_obj_t* _stateLabel = nullptr;
     lv_obj_t* _dirBtn[2] = { nullptr, nullptr }; // 0 = REV, 1 = FWD
     lv_obj_t* _stopBtn = nullptr;
+    int _shownSpeed = 0;               // where the needle was last drawn
+    int _shownState = -1;              // stopped, moving and direction, as last drawn
     lv_obj_t* _fnBadge = nullptr;
     lv_obj_t* _toast = nullptr;
     lv_obj_t* _offlinePanel = nullptr;
     lv_timer_t* _offlineTimer = nullptr; // keeps the offline message up to date
+    lv_timer_t* _sendTimer = nullptr;    // sends speed changes held back by SEND_GAP_MS
 
     enum class Offline { WAITING, NO_SETUP, NO_WIFI, NO_ANSWER } _offlineShown = Offline::WAITING;
     static constexpr uint32_t OFFLINE_TIMEOUT_MS = 15000;
@@ -99,6 +105,7 @@ class LocoUI : public UIView {
     void refresh();
     void buildControlScreen();
     void buildGauge();
+    void moveNeedle();
     void loadFunctions(DynamicJsonDocument& locoDoc);
     void buildFunctionButtons();
     // Loads name + functions from a file, growing doc until everything fits.
@@ -108,6 +115,7 @@ class LocoUI : public UIView {
     bool canDrive();
     void setSpeed(int speed);
     void sendNow(int speed);
+    void sendSpeed();
     void requestState();
     void showSpeed();
     void showDirection();

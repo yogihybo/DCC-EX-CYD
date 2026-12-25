@@ -32,12 +32,17 @@ LocoUI::LocoUI(DCCEXProtocol& dccex, Locos& locos, lv_obj_t* parent)
         ui->_offlinePanel = nullptr;
         ui->showOfflinePanel();
     }, 1000, this);
+    _sendTimer = lv_timer_create([](lv_timer_t* t) {
+        ((LocoUI*)lv_timer_get_user_data(t))->sendSpeed();
+    }, 20, this);
 
     refresh();
 }
 
 LocoUI::~LocoUI() {
+    if (_speedUnsent) sendNow(_loco.speed);
     lv_timer_delete(_offlineTimer);
+    lv_timer_delete(_sendTimer);
     closeFunctionGrid();
     closeMenu();
     delete _consistUI;
@@ -52,9 +57,8 @@ void LocoUI::refresh() {
     releaseHeldFunction();
     _heldFn = -1;
 
-    // The library sends speed changes after a short delay and drops them if the
-    // loco is deleted first, so pass on one made just before switching away.
-    if (_lastLocalSpeedMs && millis() - _lastLocalSpeedMs < 500) sendNow(_loco.speed);
+    // Pass on a speed change made just before switching away
+    if (_speedUnsent) sendNow(_loco.speed);
     _lastLocalSpeedMs = 0;
 
     closeMenu();
@@ -63,6 +67,7 @@ void LocoUI::refresh() {
     _fns.clear();
     _speedArc = _speedScale = _speedLabel = _stateLabel = nullptr;
     _dirBtn[0] = _dirBtn[1] = _stopBtn = _fnBadge = _toast = _offlinePanel = nullptr;
+    _shownState = -1;
     _groupsDoc.reset();
 
     uint16_t newAddr = (uint16_t)_locos;
@@ -82,7 +87,8 @@ void LocoUI::refresh() {
 
     delete _activeLoco;
     _activeLoco = nullptr;
-    if (_loco.address != 0 && !_activeConsist)
+    // Also for a consist's lead loco: the library only reports locos it has a record of
+    if (_loco.address != 0)
         _activeLoco = new Loco(_loco.address, LocoSourceEntry);
 
     buildControlScreen();
@@ -153,6 +159,7 @@ void LocoUI::setConnected(bool connected) {
         requestState();
     } else {
         offlineSince = millis();
+        _speedUnsent = false;
         closeFunctionGrid();
         closeMenu(); // so the warning can be seen
         showOfflinePanel();
@@ -175,19 +182,27 @@ void LocoUI::setSpeed(int speed) {
     if (_loco.speed != 0) _stopped = false;
     _lastLocalSpeedMs = millis() | 1;
 
-    Direction dir = _loco.direction ? Direction::Forward : Direction::Reverse;
-    if (_activeConsist)   _dccex.setThrottle(_activeConsist, _loco.speed, dir);
-    else if (_activeLoco) _dccex.setThrottle(_activeLoco, _loco.speed, dir);
+    _speedUnsent = true;
+    sendSpeed();
     showSpeed();
 }
 
-// Sends a throttle command immediately, bypassing the library's change queue.
+// Sends the dial's speed, at most every SEND_GAP_MS. Used instead of the
+// library's setThrottle(), which drops a change back to the speed it last heard
+// from the Command Station: a quick 0-5-0 left the train running at 5.
+void LocoUI::sendSpeed() {
+    if (_speedUnsent && millis() - _lastSentMs >= SEND_GAP_MS) sendNow(_loco.speed);
+}
+
+// Sends a throttle command immediately. For a consist this goes to the lead loco.
 // Speed -1 is a DCC emergency stop.
 void LocoUI::sendNow(int speed) {
     if (!_connected || _loco.address == 0) return;
     char cmd[20];
     snprintf(cmd, sizeof(cmd), "t %d %d %d", _loco.address, speed, _loco.direction ? 1 : 0);
     _dccex.sendCommand(cmd);
+    _speedUnsent = false;
+    _lastSentMs = millis();
 }
 
 void LocoUI::nudgeSpeed(int delta) {
@@ -199,8 +214,7 @@ void LocoUI::stopLoco() {
     if (_loco.address == 0 || !_connected) return;
     _awaitStateSince = 0;
     sendNow(-1);
-    // Also queue speed 0, replacing any higher speed still waiting to be sent,
-    // which would otherwise start the train again straight after the stop.
+    // Speed 0 follows shortly after, in place of any higher speed not yet sent
     _stopped = true;
     setSpeed(0);
 }
@@ -219,10 +233,16 @@ void LocoUI::showSpeed() {
     if (!_speedArc) return;
 
     lv_arc_set_value(_speedArc, _loco.speed);
-    lv_obj_invalidate(_speedScale); // needle
+    moveNeedle();
     if (_loco.address == 0) return;
 
     lv_label_set_text_fmt(_speedLabel, "%d", _loco.speed);
+
+    // The rest rarely changes. Redrawing it at every step makes dragging jerky.
+    const int shown = (_stopped ? 1 : 0) | (_loco.speed ? 2 : 0) | (_loco.direction ? 4 : 0);
+    if (shown == _shownState) return;
+    _shownState = shown;
+
     const char* state = _loco.speed ? (_loco.direction ? "Forward" : "Reverse")
                                     : (_stopped ? "Stopped" : "Ready");
     lv_label_set_text(_stateLabel, state);

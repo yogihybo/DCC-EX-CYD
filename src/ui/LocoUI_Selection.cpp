@@ -80,6 +80,7 @@ void LocoUI::openConsists() {
     // Deletes itself on Back or Drive
     _consistUI = new ConsistUI(_dccex, [this](CSConsist* consist, const String& name) {
         _consistUI = nullptr;
+        if (_speedUnsent) sendNow(_loco.speed); // for the loco being left
         _activeConsist = consist;
         delete _activeLoco;
         _activeLoco = nullptr;
@@ -198,7 +199,7 @@ void LocoUI::releaseLoco() {
         Serial.printf("[DCC] Consist '%s' released\n", _consistName.c_str());
     } else {
         if (_activeLoco) {
-            sendNow(0); // immediate: a queued stop is lost when the loco is deleted
+            sendNow(0);
             _lastLocalSpeedMs = 0;
             char cmd[16];
             snprintf(cmd, sizeof(cmd), "- %d", _loco.address);
