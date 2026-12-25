@@ -16,7 +16,7 @@ It began as a fork of [EX-T3-WiFi](https://github.com/DCC-EX/EX-T3-WiFi) and run
 > [!WARNING]
 > **This is an alpha: an early version for testing.** Expect faults. It has been tested on the 3.5" board, mostly with a simulated
 > Command Station, and not yet on the 2.8" CYD. Please [report any problems](https://github.com/yogihybo/DCC-EX-CYD/issues).
-> For the previous version, use [commit `1aed0de`](https://github.com/yogihybo/DCC-EX-CYD/tree/1aed0de).
+> For the previous version, use [commit `ec90441`](https://github.com/yogihybo/DCC-EX-CYD/tree/ec90441).
 
 > [!WARNING]
 > **Don't rely on a WiFi throttle as your only way to stop a train.** If the connection drops, a moving train keeps moving
