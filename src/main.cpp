@@ -525,7 +525,10 @@ void setup() {
           // wake the screen from idle dimming.
           lv_display_trigger_activity(NULL);
           if (locoUI) {
-              if (main_tabview) lv_tabview_set_act(main_tabview, 0, LV_ANIM_OFF);
+              // Show the speedo, unless a menu, form or popup is open: those are all on
+              // the top layer, and closing one should lead back to where it was opened
+              const bool menuOpen = lv_obj_get_child_count(lv_layer_top()) > 0;
+              if (main_tabview && !menuOpen) lv_tabview_set_act(main_tabview, 0, LV_ANIM_OFF);
               locoUI->nudgeSpeed((int)-delta * (1 << Settings.LocoUI.speedStep));
           }
       }
