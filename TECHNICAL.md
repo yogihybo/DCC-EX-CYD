@@ -98,7 +98,7 @@ DCC-EX-CYD/
 │   ├── locos/1.json        # Example per-loco config file
 │   ├── consists/1.json     # Example consist config file
 │   └── groups.json         # Loco group definitions
-├── 3d/                     # Old enclosure files, out of date for these boards
+├── 3d/                     # Case designs: work in progress, plus old parts that are out of date
 ├── emulators/
 │   ├── cs_emulator.py      # Python mock of a DCC-EX Command Station (TCP)
 │   ├── throttle_server_emulator.py # Mock throttle REST server

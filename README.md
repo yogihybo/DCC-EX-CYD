@@ -87,7 +87,7 @@ You also need a DCC-EX Command Station with WiFi, and power: a USB supply, or a 
 **Optional:**
 - **HW-040 rotary encoder,** for speed control by feel ([wiring](docs/HARDWARE.md#rotary-encoder)).
 
-There's no 3D-printed case for these boards yet. The parts in [`3d/`](3d/) are out of date, and a new design is planned.
+There's no finished 3D-printed case for these boards yet. New designs for the 3.5" board are in [`3d/`](3d/), but they're **work in progress**: nobody has printed and assembled one yet.
 
 ## Install
 
