@@ -11,9 +11,19 @@
 
 After installing, test **STOP** with a slow loco before anything else.
 
-## Changed since 0.2.0-alpha.1
+## Changed since 0.2.0-alpha.2
 
-- With the optional knob: turning it no longer switches tabs behind an open menu, form or popup, so closing one takes you back to where you were. The speed still changes as you turn.
+**Please update from alpha.1 or alpha.2.** This fixes two serious faults:
+
+- **A train could keep moving with the dial at 0.** A quick change up and back, such as 0 to 5 to 0, could lose the last command. The latest speed is now always sent.
+- **The throttle could restart over and over when switched on.**
+
+Also:
+
+- Dragging the speed dial is much smoother, and no longer sticks part way
+- The keypad, the Functions screen and turnouts respond faster
+- Opening a consist shows the speed it's already doing
+- Both themes have stronger contrast, and the dial's needle is easier to see
 
 ## What's new in 0.2.0
 
