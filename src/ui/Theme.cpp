@@ -7,8 +7,9 @@
 // others. White on a FILL colour needs about 5:1 contrast.
 static const uint32_t DARK[TC_COUNT] = {
     /* TC_SURFACE          */ 0x192029,
-    /* TC_SURFACE_RAISED   */ 0x31414f,
+    /* TC_SURFACE_RAISED   */ 0x3a4d5a,
     /* TC_SURFACE_DEEP     */ 0x192029,
+    /* TC_BTN_EDGE         */ 0x738a9c,
     /* TC_BORDER           */ 0x424d5a,
     /* TC_BORDER_STRONG    */ 0x5a6b7b,
     /* TC_TEXT_PRIMARY     */ 0xffffff,
@@ -47,6 +48,7 @@ static const uint32_t LIGHT[TC_COUNT] = {
     /* TC_SURFACE          */ 0xffffff,
     /* TC_SURFACE_RAISED   */ 0xc6d3de,
     /* TC_SURFACE_DEEP     */ 0xffffff,
+    /* TC_BTN_EDGE         */ 0x738294,
     /* TC_BORDER           */ 0xadb6c5,
     /* TC_BORDER_STRONG    */ 0x94a2b5,
     /* TC_TEXT_PRIMARY     */ 0x000000,
@@ -98,7 +100,8 @@ lv_color_t tc(ThemeColor color) {
 void set_btn_color(lv_obj_t* btn, lv_color_t bg, lv_color_t text) {
     lv_obj_set_style_bg_color(btn, bg, 0);
     lv_obj_set_style_text_color(btn, text, 0);
-    lv_obj_set_style_border_width(btn, 0, 0);
+    lv_obj_set_style_border_color(btn, tc(TC_BTN_EDGE), 0);
+    lv_obj_set_style_border_width(btn, 1, 0);
 }
 
 lv_color_t tc_tint(ThemeColor tone) {
@@ -114,7 +117,6 @@ lv_color_t tc_tint(ThemeColor tone) {
 void set_btn_tone(lv_obj_t* btn, ThemeColor tone) {
     set_btn_color(btn, tc_tint(tone), tc(tone));
     lv_obj_set_style_border_color(btn, tc(tone), 0);
-    lv_obj_set_style_border_width(btn, 1, 0);
 }
 
 // ─── Shared styles ───────────────────────────────────────────────────────────
@@ -142,7 +144,8 @@ void ui_styles_refresh() {
     lv_style_set_bg_opa(&st_btn, LV_OPA_COVER);
     lv_style_set_text_color(&st_btn, tc(TC_TEXT_PRIMARY));
     lv_style_set_radius(&st_btn, 10);
-    lv_style_set_border_width(&st_btn, 0);
+    lv_style_set_border_width(&st_btn, 1);
+    lv_style_set_border_color(&st_btn, tc(TC_BTN_EDGE));
     lv_style_set_shadow_width(&st_btn, 0);
     lv_style_set_pad_all(&st_btn, 0);
 
@@ -157,12 +160,15 @@ void ui_styles_refresh() {
     lv_style_set_border_width(&st_btn_checked, 1);
 
     lv_style_set_bg_color(&st_btn_disabled, tc(TC_SURFACE));
+    lv_style_set_border_color(&st_btn_disabled, tc(TC_BORDER));
     lv_style_set_text_color(&st_btn_disabled, tc(TC_ICON_INACTIVE));
 
     lv_style_set_opa(&st_btn_disabled, LV_OPA_COVER);
 
     // Every button: no shadow, and faded when disabled (not LVGL's grey tint)
     lv_style_set_shadow_width(&st_any_btn, 0);
+    lv_style_set_border_width(&st_any_btn, 1);
+    lv_style_set_border_color(&st_any_btn, tc(TC_BTN_EDGE));
     lv_style_set_recolor_opa(&st_any_btn_disabled, LV_OPA_TRANSP);
     lv_style_set_opa(&st_any_btn_disabled, LV_OPA_40);
 
@@ -252,8 +258,8 @@ void style_key_matrix(lv_obj_t* m, ThemeColor key) {
     lv_obj_set_style_bg_color(m, tc(key), ITEM);
     lv_obj_set_style_text_color(m, tc(TC_TEXT_PRIMARY), ITEM);
     lv_obj_set_style_radius(m, 8, ITEM);
-    lv_obj_set_style_border_width(m, 1, ITEM); // unseen until draw_pressed_key() colours it
-    lv_obj_set_style_border_color(m, tc(key), ITEM);
+    lv_obj_set_style_border_width(m, 1, ITEM);
+    lv_obj_set_style_border_color(m, tc(TC_BTN_EDGE), ITEM);
     lv_obj_set_style_border_opa(m, LV_OPA_COVER, ITEM);
     lv_obj_set_style_shadow_width(m, 0, ITEM);
     lv_obj_set_style_bg_color(m, tc_tint(TC_ACCENT), ITEM_ON);

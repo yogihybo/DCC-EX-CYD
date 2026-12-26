@@ -276,6 +276,7 @@ void LocoUI::openFunctionGrid() {
     lv_obj_t* stop = screen_action(screen, "STOP", nullptr, nullptr);
     lv_obj_set_style_bg_color(stop, tc(TC_DANGER), 0);
     lv_obj_set_style_text_color(stop, lv_color_white(), 0);
+    lv_obj_set_style_border_width(stop, 0, 0);
     lv_obj_add_event_cb(stop, stop_btn_event_cb, LV_EVENT_PRESSED, this);
     lv_obj_add_event_cb(stop, stop_btn_event_cb, LV_EVENT_LONG_PRESSED, this);
 
@@ -327,7 +328,7 @@ void LocoUI::openFunctionGrid() {
     lv_obj_set_style_text_align(_grid, LV_TEXT_ALIGN_CENTER, ITEM);
     // The icon font's lines are 20 px; three must fit in the CYD's 44 px buttons
     lv_obj_set_style_text_line_space(_grid, !icons ? 0 : cellH < 48 ? -8 : -6, ITEM);
-    style_key_matrix(_grid, TC_SURFACE);
+    style_key_matrix(_grid, TC_SURFACE_RAISED);
     lv_obj_set_style_text_color(_grid, tc(TC_TEXT_SECONDARY), ITEM);
     // On: solid blue, as on the Loco tab
     const lv_style_selector_t ITEM_ON = (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_CHECKED;

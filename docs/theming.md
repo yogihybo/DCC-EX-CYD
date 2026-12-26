@@ -59,8 +59,9 @@ The display is RGB565, so every colour is rounded (red and blue to steps of 8, g
 | Token | Dark | Light | Used for |
 |-------|------|-------|---------|
 | `TC_SURFACE` | `#192029` | `#ffffff` | card / panel background |
-| `TC_SURFACE_RAISED` | `#31414f` | `#c6d3de` | button neutral / elevated element bg |
+| `TC_SURFACE_RAISED` | `#3a4d5a` | `#c6d3de` | button neutral / elevated element bg |
 | `TC_SURFACE_DEEP` | `#192029` | `#ffffff` | tab bar, deeper containers, join button |
+| `TC_BTN_EDGE` | `#738a9c` | `#738294` | thin outline of a grey button |
 | `TC_BORDER` | `#424d5a` | `#adb6c5` | standard container border |
 | `TC_BORDER_STRONG` | `#5a6b7b` | `#94a2b5` | button borders, strong dividers |
 | `TC_TEXT_PRIMARY` | `#ffffff` | `#000000` | main body text |

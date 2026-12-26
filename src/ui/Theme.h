@@ -6,6 +6,7 @@ enum ThemeColor {
     TC_SURFACE,          // card / panel background
     TC_SURFACE_RAISED,   // button neutral / elevated element bg
     TC_SURFACE_DEEP,     // tab bar, deeper containers, join button
+    TC_BTN_EDGE,         // thin outline of a grey button; still shows when the fill washes out
 
     // Borders
     TC_BORDER,           // standard container border

@@ -479,8 +479,8 @@ static void show_row(lv_obj_t* row, const char* value, bool changed) {
     lv_label_set_text(right, value);
     lv_obj_set_style_text_color(right, tc(changed ? TC_ACCENT : TC_TEXT_SECONDARY), 0);
     lv_obj_set_style_bg_color(row, changed ? tc_tint(TC_ACCENT) : tc(TC_SURFACE_RAISED), 0);
-    lv_obj_set_style_border_width(row, changed ? 1 : 0, 0);
-    lv_obj_set_style_border_color(row, tc(TC_ACCENT), 0);
+    lv_obj_set_style_border_width(row, 1, 0);
+    lv_obj_set_style_border_color(row, tc(changed ? TC_ACCENT : TC_BTN_EDGE), 0);
 }
 
 void ProgramUI::showLoco() {
@@ -505,8 +505,8 @@ void ProgramUI::showLoco() {
             lv_obj_t* row = lv_obj_get_parent(_switches[i]);
             const bool changed = (_cv29 ^ _cv29Was) & (1 << i);
             lv_obj_set_style_bg_color(row, changed ? tc_tint(TC_ACCENT) : tc(TC_SURFACE_RAISED), 0);
-            lv_obj_set_style_border_width(row, changed ? 1 : 0, 0);
-            lv_obj_set_style_border_color(row, tc(TC_ACCENT), 0);
+            lv_obj_set_style_border_width(row, 1, 0);
+            lv_obj_set_style_border_color(row, tc(changed ? TC_ACCENT : TC_BTN_EDGE), 0);
         }
 
     if (changes()) {
@@ -722,7 +722,6 @@ void ProgramUI::showCV() {
             set_btn_tone(_bits[i], TC_ACCENT);
         } else {
             set_btn_color(_bits[i], tc(TC_SURFACE_RAISED), tc(TC_TEXT_PRIMARY));
-            lv_obj_set_style_border_width(_bits[i], 0, 0);
         }
     }
     if (known) {
