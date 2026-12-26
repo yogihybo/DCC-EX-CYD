@@ -1,0 +1,9 @@
+front: valid True, solid True, size 59.5 x 147.5 x 12.5, volume 8.5 cm3
+back: valid True, solid True, size 59.9 x 147.5 x 16.0, volume 16.8 cm3
+cover: valid True, solid True, size 59.5 x 52.3 x 9.9, volume 7.4 cm3
+front poking out of its own shape: 0.000 mm3
+length 147.5, below the wheel 6.1
+lifting the battery out: touches back 0.000, front 0.000 mm3
+swollen battery: front 0.000, back 0.000, cover 0.000 mm3
+149 g, balances 60 mm from the bottom, 37 mm above the wheel's middle
+saved True
