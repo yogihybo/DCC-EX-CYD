@@ -224,6 +224,26 @@ lv_obj_t* make_ui_btn(lv_obj_t* parent, const char* text, const lv_font_t* font)
     return btn;
 }
 
+// Shows the key being pressed. A style for the pressed state would do this too, but
+// then LVGL redraws every key at each press and release, which makes typing sluggish.
+static void draw_pressed_key(lv_event_t* e) {
+    lv_obj_t* m = (lv_obj_t*)lv_event_get_current_target(e);
+    if (!lv_obj_has_state(m, LV_STATE_PRESSED)) return;
+    lv_draw_task_t* task = lv_event_get_draw_task(e);
+    const lv_draw_dsc_base_t* base = (const lv_draw_dsc_base_t*)lv_draw_task_get_draw_dsc(task);
+    const uint32_t key = lv_buttonmatrix_get_selected_button(m);
+    if (base->part != LV_PART_ITEMS || base->id1 != key) return;
+
+    if (lv_draw_fill_dsc_t* fill = lv_draw_task_get_fill_dsc(task)) {
+        // Keys that are on keep their colour
+        if (!lv_buttonmatrix_has_button_ctrl(m, key, LV_BUTTONMATRIX_CTRL_CHECKED))
+            fill->color = tc(TC_BORDER_STRONG);
+    } else if (lv_draw_border_dsc_t* border = lv_draw_task_get_border_dsc(task)) {
+        border->color = tc(TC_ACCENT);
+        border->width = 2;
+    }
+}
+
 void style_key_matrix(lv_obj_t* m, ThemeColor key) {
     const lv_style_selector_t ITEM     = LV_PART_ITEMS;
     const lv_style_selector_t ITEM_ON       = (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_CHECKED;
@@ -232,16 +252,19 @@ void style_key_matrix(lv_obj_t* m, ThemeColor key) {
     lv_obj_set_style_bg_color(m, tc(key), ITEM);
     lv_obj_set_style_text_color(m, tc(TC_TEXT_PRIMARY), ITEM);
     lv_obj_set_style_radius(m, 8, ITEM);
-    lv_obj_set_style_border_width(m, 0, ITEM);
+    lv_obj_set_style_border_width(m, 1, ITEM); // unseen until draw_pressed_key() colours it
+    lv_obj_set_style_border_color(m, tc(key), ITEM);
+    lv_obj_set_style_border_opa(m, LV_OPA_COVER, ITEM);
     lv_obj_set_style_shadow_width(m, 0, ITEM);
     lv_obj_set_style_bg_color(m, tc_tint(TC_ACCENT), ITEM_ON);
     lv_obj_set_style_text_color(m, tc(TC_BADGE_FG), ITEM_ON);
     lv_obj_set_style_border_width(m, 1, ITEM_ON);
     lv_obj_set_style_border_color(m, tc(TC_ACCENT), ITEM_ON);
-    lv_obj_set_style_border_width(m, 2, ITEM_PRESSED);
-    lv_obj_set_style_border_color(m, tc(TC_ACCENT), ITEM_PRESSED);
-    lv_obj_set_style_bg_color(m, tc(TC_BORDER_STRONG), ITEM_PRESSED);
+    lv_obj_remove_style(m, nullptr, ITEM_PRESSED); // the theme's
+    lv_obj_add_flag(m, LV_OBJ_FLAG_SEND_DRAW_TASK_EVENTS);
+    lv_obj_add_event_cb(m, draw_pressed_key, LV_EVENT_DRAW_TASK_ADDED, nullptr);
     lv_obj_set_style_bg_color(m, tc(TC_SURFACE), ITEM_DISABLED);
+    lv_obj_set_style_border_color(m, tc(TC_SURFACE), ITEM_DISABLED);
     lv_obj_set_style_text_color(m, tc(TC_ICON_INACTIVE), ITEM_DISABLED);
     lv_obj_set_style_recolor_opa(m, LV_OPA_TRANSP, ITEM_DISABLED);
 }

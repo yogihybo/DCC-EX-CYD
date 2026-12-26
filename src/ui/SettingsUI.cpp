@@ -259,6 +259,9 @@ void SettingsUI::brightness_btn_event_cb(lv_event_t * e) {
   lv_slider_set_range(slider, 10, 255);
   lv_slider_set_value(slider, Settings.brightness, LV_ANIM_OFF);
   lv_obj_add_event_cb(slider, brightness_event_cb, LV_EVENT_VALUE_CHANGED, ui);
+  // Saved once let go: writing to flash at every step makes dragging jerky
+  for (lv_event_code_t code : { LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST })
+    lv_obj_add_event_cb(slider, [](lv_event_t*) { Settings.save(); }, code, nullptr);
 
   popup_button(p, "Done", TC_TEXT_PRIMARY, nullptr, nullptr);
 }
@@ -268,7 +271,6 @@ void SettingsUI::brightness_event_cb(lv_event_t * e) {
   lv_obj_t* slider = (lv_obj_t*)lv_event_get_target(e);
   Settings.brightness = lv_slider_get_value(slider);
   lv_label_set_text_fmt(ui->_brightnessLbl, "%d%%", (Settings.brightness * 100) / 255);
-  Settings.save();
   Settings.dispatchEvent(SettingsClass::Event::BRIGHTNESS_CHANGE);
 }
 

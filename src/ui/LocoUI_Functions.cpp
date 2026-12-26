@@ -330,11 +330,9 @@ void LocoUI::openFunctionGrid() {
     style_key_matrix(_grid, TC_SURFACE);
     lv_obj_set_style_text_color(_grid, tc(TC_TEXT_SECONDARY), ITEM);
     // On: solid blue, as on the Loco tab
-    for (int pressed : { 0, (int)LV_STATE_PRESSED }) {
-        const lv_style_selector_t on = (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_CHECKED | pressed;
-        lv_obj_set_style_bg_color(_grid, tc(TC_FN_ON), on);
-        lv_obj_set_style_text_color(_grid, lv_color_white(), on);
-    }
+    const lv_style_selector_t ITEM_ON = (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_CHECKED;
+    lv_obj_set_style_bg_color(_grid, tc(TC_FN_ON), ITEM_ON);
+    lv_obj_set_style_text_color(_grid, lv_color_white(), ITEM_ON);
 
     lv_buttonmatrix_set_map(_grid, _gridMap.data());
     for (int i = 0; i < rows * COLS; i++) {
