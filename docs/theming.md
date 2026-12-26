@@ -58,37 +58,37 @@ The display is RGB565, so every colour is rounded (red and blue to steps of 8, g
 
 | Token | Dark | Light | Used for |
 |-------|------|-------|---------|
-| `TC_SURFACE` | `#191d21` | `#ffffff` | card / panel background |
-| `TC_SURFACE_RAISED` | `#29313a` | `#dee7ef` | button neutral / elevated element bg |
-| `TC_SURFACE_DEEP` | `#191d21` | `#ffffff` | tab bar, deeper containers, join button |
-| `TC_BORDER` | `#313942` | `#d3dae2` | standard container border |
-| `TC_BORDER_STRONG` | `#424d5a` | `#c3ccd6` | button borders, strong dividers |
-| `TC_TEXT_PRIMARY` | `#f2f5f8` | `#141a21` | main body text |
-| `TC_TEXT_SECONDARY` | `#a3adb8` | `#4b5765` | de-emphasised (icons, sub-labels) |
-| `TC_TEXT_HINT` | `#84919e` | `#5b6876` | dim labels, placeholders, status text |
-| `TC_TEXT_MUTED` | `#66727f` | `#7c8896` | very dim (chevrons, inactive elements) |
-| `TC_ACCENT` | `#7ba2ce` | `#3a6194` | interactive highlight blue |
-| `TC_SECTION` | `#84919e` | `#5b6876` | section titles and headings |
-| `TC_ICON_ACTIVE` | `#f2f5f8` | `#141a21` | active WiFi bar / CS wave |
-| `TC_ICON_INACTIVE` | `#4a5563` | `#b4bec9` | inactive bar / wave |
-| `TC_BADGE_BG` | `#293542` | `#dee6f7` | info badge background (blue-tinted) |
-| `TC_BADGE_FG` | `#a5c3e6` | `#315584` | info badge foreground |
-| `TC_TEAL_BG` | `#293542` | `#dee6f7` | blue-tinted surface (CV shortcuts, write button) |
-| `TC_DANGER` | `#bd3c39` | `#bd3c39` | STOP |
-| `TC_GAUGE_BG` | `#101419` | `#eef1f5` | matches container background (face + hub blend into screen) |
-| `TC_GAUGE_FACE` | `#101419` | `#eef1f5` | gauge background fill |
-| `TC_GAUGE_BORDER` | `#424d5a` | `#c3ccd6` | gauge outer border |
-| `TC_GAUGE_RING` | `#29313a` | `#dee7ef` | scale arc ring |
-| `TC_GAUGE_TICK_MAJOR` | `#a3adb8` | `#4b5765` | major tick lines |
-| `TC_GAUGE_TICK_MINOR` | `#84919e` | `#7c8896` | minor tick lines |
-| `TC_GAUGE_LABEL` | `#a3adb8` | `#4b5765` | tick label text |
+| `TC_SURFACE` | `#192029` | `#ffffff` | card / panel background |
+| `TC_SURFACE_RAISED` | `#31414f` | `#c6d3de` | button neutral / elevated element bg |
+| `TC_SURFACE_DEEP` | `#192029` | `#ffffff` | tab bar, deeper containers, join button |
+| `TC_BORDER` | `#424d5a` | `#adb6c5` | standard container border |
+| `TC_BORDER_STRONG` | `#5a6b7b` | `#94a2b5` | button borders, strong dividers |
+| `TC_TEXT_PRIMARY` | `#ffffff` | `#000000` | main body text |
+| `TC_TEXT_SECONDARY` | `#ced7de` | `#293542` | de-emphasised (icons, sub-labels) |
+| `TC_TEXT_HINT` | `#b5bec6` | `#3a4552` | dim labels, placeholders, status text |
+| `TC_TEXT_MUTED` | `#949ea5` | `#525d6b` | very dim (chevrons, inactive elements) |
+| `TC_ACCENT` | `#8cc3ff` | `#214d8c` | interactive highlight blue |
+| `TC_SECTION` | `#b5bec6` | `#3a4552` | section titles and headings |
+| `TC_ICON_ACTIVE` | `#ffffff` | `#000000` | active WiFi bar / CS wave |
+| `TC_ICON_INACTIVE` | `#738292` | `#7b8694` | inactive bar / wave |
+| `TC_BADGE_BG` | `#29415a` | `#cedbf7` | info badge background (blue-tinted) |
+| `TC_BADGE_FG` | `#bddbff` | `#193c73` | info badge foreground |
+| `TC_TEAL_BG` | `#29415a` | `#cedbf7` | blue-tinted surface (CV shortcuts, write button) |
+| `TC_DANGER` | `#ce3431` | `#b52421` | STOP |
+| `TC_GAUGE_BG` | `#000000` | `#eef1f5` | matches container background (face + hub blend into screen) |
+| `TC_GAUGE_FACE` | `#000000` | `#eef1f5` | gauge background fill |
+| `TC_GAUGE_BORDER` | `#5a6b7b` | `#94a2b5` | gauge outer border |
+| `TC_GAUGE_RING` | `#3a4a5a` | `#b5c3d6` | scale arc ring |
+| `TC_GAUGE_TICK_MAJOR` | `#e6ebef` | `#101821` | major tick lines |
+| `TC_GAUGE_TICK_MINOR` | `#adb6bd` | `#4a5563` | minor tick lines |
+| `TC_GAUGE_LABEL` | `#e6ebef` | `#101821` | tick label text |
 | `TC_GAUGE_NEEDLE` | `#ff9a21` | `#de6500` | needle line |
-| `TC_GAUGE_HUB` | `#29313a` | `#ffffff` | centre masking circle |
-| `TC_BG` | `#101419` | `#eef1f5` | screen background |
+| `TC_GAUGE_HUB` | `#31414f` | `#ffffff` | centre masking circle |
+| `TC_BG` | `#000000` | `#eef1f5` | screen background |
 | `TC_ACCENT_FILL` | `#4a75a5` | `#4a75a5` | count badge, slider, switch when on |
-| `TC_OK` | `#7bb694` | `#3a7152` | track power on, success |
-| `TC_WARN` | `#d6a663` | `#8c5d21` | reverse, thrown, joined |
-| `TC_DANGER_TEXT` | `#de928c` | `#9c3431` | red text and icons |
+| `TC_OK` | `#84dba5` | `#195d3a` | track power on, success |
+| `TC_WARN` | `#ffc35a` | `#734508` | reverse, thrown, joined |
+| `TC_DANGER_TEXT` | `#ffa29c` | `#8c1c19` | red text and icons |
 | `TC_DANGER_BG` | `#3a1a1d` | `#fbe3e3` | dark/pale red panel |
 
 ---
