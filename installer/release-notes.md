@@ -11,9 +11,13 @@
 
 After installing, test **STOP** with a slow loco before anything else.
 
-## Changed since 0.2.0-alpha.2
+## Changed since 0.2.0-alpha.3
 
-**Please update from alpha.1 or alpha.2.** This fixes two serious faults:
+- Buttons that are off now have a thin outline, and a lighter grey in the dark theme, so they're easier to see when the screen is at an angle
+
+## Changed in 0.2.0-alpha.3
+
+**Please update if you have alpha.1 or alpha.2.** Alpha.3 fixed two serious faults:
 
 - **A train could keep moving with the dial at 0.** A quick change up and back, such as 0 to 5 to 0, could lose the last command. The latest speed is now always sent.
 - **The throttle could restart over and over when switched on.**
