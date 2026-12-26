@@ -262,7 +262,16 @@ static void checkKnobButton() {
   }
 }
 
+// Says when a task has come closer to running out of stack than before
+static void reportStack(UBaseType_t& lowest) {
+  const UBaseType_t spare = uxTaskGetStackHighWaterMark(NULL);
+  if (spare >= lowest) return;
+  lowest = spare;
+  Serial.printf("[Stack] %s: %u bytes never used\n", pcTaskGetName(NULL), (unsigned)spare);
+}
+
 void keepWiFiAlive(void *) {
+  UBaseType_t lowest = UINT32_MAX;
   for (;;) {
     bool wifiConnected = (WiFi.status() == WL_CONNECTED);
 
@@ -289,11 +298,13 @@ void keepWiFiAlive(void *) {
         xSemaphoreGive(lvgl_mutex);
     }
 
+    reportStack(lowest);
     vTaskDelay(CONNECTION_ALIVE_DELAY / portTICK_PERIOD_MS);
   }
 }
 
 void powerCheck(void *) {
+  UBaseType_t lowest = UINT32_MAX;
   for (;;) {
     float total = 0;
     for (uint8_t i = 0; i < 10; i++) {
@@ -320,6 +331,7 @@ void powerCheck(void *) {
         applyBacklight(); // reflect low-battery auto-dim
         xSemaphoreGive(lvgl_mutex);
     }
+    reportStack(lowest);
     vTaskDelay(POWER_CHECK / portTICK_PERIOD_MS);
   }
 }
@@ -545,8 +557,10 @@ void setup() {
   dccexProtocol.setDelegate(&appDelegate);
   dccexProtocol.enableHeartbeat(CS_HEARTBEAT_MS);
 
-  xTaskCreatePinnedToCore(powerCheck, "powerCheck", 2048, NULL, 1, NULL, 1);
-  xTaskCreatePinnedToCore(keepWiFiAlive, "keepWiFiAlive", 3072, NULL, 1, NULL, 1);
+  // Both update the status bar, which needs a fair amount of stack: with 2048 bytes
+  // powerCheck overflowed on some starts and the board restarted over and over
+  xTaskCreatePinnedToCore(powerCheck, "powerCheck", 4096, NULL, 1, NULL, 1);
+  xTaskCreatePinnedToCore(keepWiFiAlive, "keepWiFiAlive", 5120, NULL, 1, NULL, 1);
 
   throttleServer.begin();
   Serial.printf("[Boot] After WebServer: %u bytes free (min ever: %u)\n", ESP.getFreeHeap(), ESP.getMinFreeHeap());
